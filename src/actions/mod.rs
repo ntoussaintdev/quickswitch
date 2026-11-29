@@ -1,6 +1,7 @@
 //! Actions taken on a selected result: switching windows/tabs and opening
 //! folders, files and web addresses.
 
+pub mod env;
 pub mod paths;
 pub mod web;
 
@@ -23,6 +24,8 @@ pub fn open_folder(path: &Path) -> Result<(), String> {
         return Err(format!("Folder not found: {}", path.display()));
     }
     // Let the Explorer process we are about to start take the foreground.
+    // Programs started now get today's PATH, not the one from QuickSwitch's start.
+    env::refresh();
     unsafe {
         let _ = AllowSetForegroundWindow(ASFW_ANY);
     }
@@ -51,6 +54,8 @@ pub fn open_file(path: &Path) -> Result<(), String> {
     if !path.is_file() {
         return Err(format!("File not found: {}", path.display()));
     }
+    // Programs started now get today's PATH, not the one from QuickSwitch's start.
+    env::refresh();
     unsafe {
         let _ = AllowSetForegroundWindow(ASFW_ANY);
     }
@@ -124,6 +129,8 @@ pub fn open_url(url: &str) -> Result<(), String> {
     use windows::core::{HSTRING, w};
 
     // Let the browser take the foreground.
+    // Programs started now get today's PATH, not the one from QuickSwitch's start.
+    env::refresh();
     unsafe {
         let _ = AllowSetForegroundWindow(ASFW_ANY);
     }

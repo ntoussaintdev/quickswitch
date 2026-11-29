@@ -7,6 +7,11 @@ Each release needs a section headed "## [X.Y.Z] - YYYY-MM-DD" before its tag is 
 The Release workflow publishes that section as the GitHub release notes and fails without it.
 -->
 
+## [0.4.4] - 2026-11-29
+
+### Fixed
+- Programs, files and web addresses opened from QuickSwitch now get the current PATH and other environment variables. Before, they got the ones from when QuickSwitch started, so a tool installed since then (one that adds itself to PATH, such as the Google Cloud CLI) was missing for them.
+
 ## [0.4.3] - 2026-11-13
 
 ### Added
