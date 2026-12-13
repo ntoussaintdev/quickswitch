@@ -64,185 +64,237 @@ pre code { background: none; padding: 0; font: inherit; }
   <p>Contents</p>
   <a href="#summary">1. Summary</a>
   <a href="#what">2. What a runbook is</a>
-  <a href="#layout">3. Page layout</a>
-  <a href="#steps">4. Steps</a>
-  <a href="#where">5. Where labels</a>
-  <a href="#gates">6. Gates and notes</a>
-  <a href="#secrets">7. Secrets</a>
-  <a href="#envs">8. Environments</a>
-  <a href="#placeholders">9. Placeholders and values</a>
-  <a href="#skeleton">10. Skeleton</a>
-  <a href="#checklist">11. Checklist</a>
+  <a href="#devdock">3. DevDock first</a>
+  <a href="#layout">4. Page layout</a>
+  <a href="#steps">5. Steps</a>
+  <a href="#where">6. Where labels</a>
+  <a href="#gates">7. Gates and notes</a>
+  <a href="#secrets">8. Secrets and settings</a>
+  <a href="#envs">9. Environments and databases</a>
+  <a href="#placeholders">10. Placeholders and values</a>
+  <a href="#current">11. Keeping a runbook true</a>
+  <a href="#skeleton">12. Skeleton</a>
+  <a href="#checklist">13. Checklist</a>
 </nav>
 <main>
 <h1>Runbook guideline</h1>
-<p>How to write an operator runbook: a page someone follows, step by step, to set up, deploy, change or repair a system. It builds on the <a href="html-documentation-guideline.html">HTML documentation guideline</a> (page shell, contents, numbering, dark mode, tables) and the <a href="step-naming-guideline.html">step naming guideline</a>. Copy all three into a project's <code>docs/tips/</code> together.</p>
+<p>How to write an operator runbook: a page someone follows, step by step, to set up, deploy, change or repair a system. It builds on the <a href="html-documentation-guideline.html">HTML documentation guideline</a> (page shell, contents, numbering, dark mode, tables) and the <a href="step-naming-guideline.html">step naming guideline</a>.</p>
+<div class="note"><strong>Master copy and project copies.</strong> The master copy of this page is <code>~/projects/skills/tips/runbook-guideline.html</code>. Every project keeps its own copy in <code>docs/tips/</code>, with the other tips, and its <code>CLAUDE.md</code> points at that copy. When the master changes, the projects' copies are refreshed from it. Rewritten on 7 December 2026 for DevDock (DevDock plan 2026-12-07 n2, <code>~/projects/devdock/docs/plans/2026-12-07-n2-runbook-refresh.html</code>): the earlier version had server steps as SSH commands and a push script for secrets.</div>
 
 <h2 id="summary">1. Summary</h2>
 <ul>
   <li>A runbook is an HTML page in <code>docs/runbooks/</code>, never Markdown, in the page shell of the HTML documentation guideline.</li>
-  <li>It opens with a summary, then "Before you start", then numbered sections of numbered, named steps, then verify, rollback and troubleshooting.</li>
+  <li><strong>DevDock first.</strong> A step on a server, a database, the edge, DNS, mail or a release names the DevDock screen and action, or its MCP tool. SSH and <code>docker</code> commands appear only where DevDock has no way to do it, labelled as the fallback.</li>
+  <li><strong>Deploy is the release.</strong> Releasing is DevDock's Deploy &lt;environment&gt;, Preview first. Running a GitHub workflow by hand is the fallback.</li>
+  <li>It opens with a summary, then "Before you start", then numbered sections of numbered, named steps, then Verify, Roll back and Troubleshooting.</li>
   <li>Step numbers run on across sections, so "step 14" is one place in the whole page.</li>
-  <li>Every command block has a <em>where</em> label that says where to run it: <strong>Local</strong>, <strong>On the VPS</strong>, <strong>In GitHub</strong>.</li>
-  <li>A section that must work before the next one ends with a <strong>gate</strong>: what to look at, and what it should show.</li>
-  <li>Secrets have their master copy in <code>~/Secrets/&lt;project-stub&gt;/</code>, never in a repository. You fill in the local copy and push it to the server; you never edit only on the server.</li>
+  <li>Every step that's done somewhere has a where label: In DevDock, Local, In GitHub, a dashboard, or On the VPS for a fallback.</li>
+  <li>A section the next one depends on ends with a gate: what to look at, and what it should show. Where DevDock checks it, the gate is DevDock's check.</li>
+  <li>Secrets and server settings have their master copy in <code>~/Secrets/&lt;project-id&gt;-&lt;environment&gt;/</code>. DevDock fills them and puts them on the server. Nobody edits them only on the server.</li>
   <li>Dev steps come first. Staging starts with the operator's deploy; live is a later stage.</li>
-  <li>Placeholders are in capitals (<code>VPS_IP</code>). No real secret value ever appears in a runbook.</li>
+  <li>A runbook is true or it's changed. When the way of doing something changes, the runbook changes in the same piece of work. A banner never sits above steps that no longer work.</li>
 </ul>
 
 <h2 id="what">2. What a runbook is</h2>
 <ul>
-  <li><strong>A runbook</strong> is followed: set up a server, deploy a release, rotate a key, restore a backup. Each step changes something or checks something.</li>
-  <li><strong>A plan</strong> says what will be built and why. <strong>A guide</strong> explains how something works. If a page is mostly explanation, it isn't a runbook; link to it from the runbook instead.</li>
+  <li>A runbook is followed: set up an environment, release, rotate a key, restore a backup. Each step changes something or checks something.</li>
+  <li>A plan says what will be built and why. A guide explains how something works. If a page is mostly explanation, it isn't a runbook; link to it from the runbook.</li>
   <li>One runbook per job. "Set up staging" and "Release to staging" are two runbooks when they are done at different times. A page that does both splits at a clear section with its own gate.</li>
-  <li>The runbook is for the operator. An AI agent writes and updates it, but deploys and server commands are run by the operator, who follows it.</li>
+  <li>The runbook is for the operator. An AI agent writes and updates it, but deploys and server actions are the operator's, who follows it. (An agent may deploy staging through DevDock when the operator asks; live is always the operator's.)</li>
+  <li>A project's runbook covers what is particular to the project. Shared infrastructure (the VPS, the edge, Mailcow) has its runbooks in <code>~/projects/etc/docs/runbooks/</code>, and a project runbook links to them rather than repeating them.</li>
 </ul>
 
-<h2 id="layout">3. Page layout</h2>
+<h2 id="devdock">3. DevDock first</h2>
+<p>DevDock is how servers are worked on: its window, or its MCP tools when the operator has allowed them. A runbook that gives SSH commands for something DevDock does is out of date the day it's written, and it skips DevDock's checks, its records and its activity log.</p>
+<h3>3.1 What DevDock does</h3>
+<div class="doc-table"><table>
+  <thead><tr><th>Job</th><th>In DevDock</th><th>MCP tool</th></tr></thead>
+  <tbody>
+    <tr><td>Release an environment, with every setup step checked and fixed first</td><td>Releases &amp; rollback → &lt;project&gt; → &lt;environment&gt; → Deploy (Preview first)</td><td><code>get_deploy_readiness</code>, <code>deploy_environment</code></td></tr>
+    <tr><td>Roll back a release</td><td>Releases &amp; rollback → &lt;project&gt; → &lt;environment&gt; → roll back</td><td><code>rollback_release</code></td></tr>
+    <tr><td>DNS records</td><td>Deploy's P1, or the environment's DNS panel in Releases &amp; rollback → Fix</td><td><code>get_dns_status</code>, <code>fix_dns</code></td></tr>
+    <tr><td>Site files (<code>api.env</code>, <code>.deploy.env</code>) and their modes</td><td>Deploy's P2, or the environment's Site files in Releases &amp; rollback</td><td><code>get_site_files_status</code>, <code>install_site_file</code></td></tr>
+    <tr><td>Server settings from the master copy</td><td>Deploy's P3, or Site files → the value editor or "Use master copy"</td><td><code>push_secrets</code></td></tr>
+    <tr><td>Repository secrets (<code>VPS_*</code>, with the environment's suffix)</td><td>Deploy's S2 and P4</td><td><code>push_secrets</code></td></tr>
+    <tr><td>Workflows (generated or the repository's own)</td><td>Deploy's P5</td><td><code>get_generated_workflow</code>, <code>commit_workflow</code></td></tr>
+    <tr><td>Edge entries</td><td>Deploy's P6, or Servers → &lt;VPS&gt; → Edge</td><td><code>get_edge_entries</code>, <code>edge_set_entry</code>, <code>edge_push</code></td></tr>
+    <tr><td>Status, logs, restart, recreate, a command in a container</td><td>Servers → Apps → &lt;app&gt; → &lt;environment&gt; → &lt;service&gt;</td><td><code>get_server_status</code>, <code>get_container_logs</code>, <code>control_server_app</code>, <code>exec_server_app</code></td></tr>
+    <tr><td>Any other file on a server</td><td>Servers → &lt;VPS&gt; → Files</td><td><code>read_server_file</code>, <code>put_server_file</code>, <code>set_server_file_mode</code></td></tr>
+    <tr><td>Databases: bind, auth settings, copy, backups, restores</td><td>Databases → Instances, or Databases per project</td><td><code>bind_environment</code>, <code>set_auth_settings</code>, <code>copy_database</code>, <code>restore_database</code></td></tr>
+    <tr><td>The files folder (<code>/opt/devdock-data/files/&lt;site&gt;</code>)</td><td>Databases → Databases per project</td><td><code>get_files_status</code>, <code>restore_files</code></td></tr>
+    <tr><td>Mail: domains, mailboxes, aliases, senders, webmail</td><td>Servers → &lt;VPS&gt; → Mail</td><td><code>add_mail_domain</code>, <code>add_mailbox</code>, <code>set_mail_sender</code>, …</td></tr>
+    <tr><td>Local dev servers</td><td>Services → &lt;project&gt; → Start all, or a service's Start</td><td><code>control_project</code>, <code>control_service</code></td></tr>
+  </tbody>
+</table></div>
+<p>The table is a map, not a promise: check the screen or tool exists before naming it in a runbook. When a screen moves or a tool is renamed, the runbooks that name it are updated (§11).</p>
+<h3>3.2 How a DevDock step is written</h3>
+<ul>
+  <li><strong>Name the path and the action:</strong> <em>Servers → Contabo → Apps → lp-custom-cleaners → production → lp-cleaners → Restart</em>. Add the MCP tool in brackets when an agent might do it.</li>
+  <li><strong>Say what DevDock shows when it worked:</strong> "P3 shows OK", "the run ends with Done", "the Preview has no blockers".</li>
+  <li><strong>Don't repeat what Deploy does.</strong> A release runbook doesn't list P1–P6 as separate hand steps. It says "Deploy production" and covers what the operator decides or provides: answers to P3's questions, a P5 workflow change, a live confirmation.</li>
+  <li><strong>Name DevDock's known gaps.</strong> When a runbook works around something DevDock doesn't do yet, it says so in one line, with the DevDock tweak or plan that will close it: "Until DevDock T194 is built, Deploy doesn't compare the server's compose file with the repository's: install it through Servers → Files after changing it." The line comes out once the tweak is built.</li>
+</ul>
+<h3>3.3 When there's no DevDock action</h3>
+<ul>
+  <li>Use SSH, under the where label <strong>On the VPS (fallback, outside DevDock)</strong>, with one sentence on why DevDock can't do it.</li>
+  <li>Prefer a DevDock screen that reads over a command that reads: <code>read_server_file</code> instead of <code>cat</code>, Logs instead of <code>docker compose logs</code>.</li>
+  <li>Never hand-edit what DevDock manages: the edge Caddyfile, generated workflows, site files it fills. A hand change is overwritten at the next push or deploy, or it removes entries DevDock relies on. A local copy of a server file is a snapshot; never install it back over the server's.</li>
+</ul>
+
+<h2 id="layout">4. Page layout</h2>
 <p>In this order. Sections are numbered (HTML documentation guideline §3) and named by what they achieve (step naming guideline §4).</p>
 <ol>
-  <li><strong>Title and purpose.</strong> An <code>h1</code> naming the job ("Deploy to the VPS"), then one or two sentences: what this runbook gets done, for which environment, and how long it usually takes.</li>
+  <li><strong>Title and purpose.</strong> An h1 naming the job ("Release to staging"), then one or two sentences: what this runbook gets done, for which environments, and how long it usually takes.</li>
   <li><strong>Summary.</strong> Section 1. A few bullets: the shape of the procedure, and where the parts run. A long runbook adds an <em>At a glance</em> list of just the step names.</li>
-  <li><strong>Before you start.</strong> What must already be true and what is needed at hand: access (SSH key, dashboard logins), tools (Git Bash, <code>gh</code>), the <code>~/Secrets/&lt;project-stub&gt;/</code> folder and which files in it, and the runbooks that come first.</li>
-  <li><strong>The procedure.</strong> One numbered section per stage ("3. Put the files on the server"), each a numbered list of named steps, each stage ending with a gate when the next stage depends on it.</li>
-  <li><strong>Verify.</strong> How to tell the whole job worked, in checks anyone can run: a URL that answers, a command whose output shows the new version, a page that signs in.</li>
-  <li><strong>Roll back.</strong> How to undo the job, or say plainly that it can't be undone and what to do instead (database migrations usually can't be).</li>
-  <li><strong>Troubleshooting.</strong> A table: <em>What you see</em> | <em>Likely cause and fix</em>. One row per symptom someone actually hit or is likely to hit.</li>
-  <li><strong>Reference</strong> (optional). Tables of files, settings and common commands that the steps point to. Settings tables name each key, where its value comes from, and whether it is secret.</li>
+  <li><strong>Before you start.</strong> What must already be true and what is needed at hand: the project and environments in DevDock, the DevDock permissions an agent needs (Preferences → Agents), the <code>~/Secrets/&lt;project-id&gt;-&lt;environment&gt;/</code> folders and which files in them, and the runbooks that come first.</li>
+  <li><strong>The procedure.</strong> One numbered section per stage ("3. Bind the database"), each a numbered list of named steps, each stage ending with a gate when the next stage depends on it.</li>
+  <li><strong>Verify.</strong> How to tell the whole job worked: DevDock's checks (the release verified on the server, Health OK), a URL that answers, a page that signs in.</li>
+  <li><strong>Roll back.</strong> How to undo the job (Releases &amp; rollback → roll back, a database restore), or say plainly that it can't be undone and what to do instead (database migrations usually can't be).</li>
+  <li><strong>Troubleshooting.</strong> A table: What you see | Likely cause and fix. One row per symptom someone actually hit or is likely to hit, with DevDock's exact message where there is one.</li>
+  <li><strong>Reference</strong> (optional). Tables of files, settings and environments that the steps point to (§8.3, §9).</li>
 </ol>
 
-<h2 id="steps">4. Steps</h2>
+<h2 id="steps">5. Steps</h2>
 <ul>
-  <li><strong>Numbered and named.</strong> Every step is an item of an ordered list, starting with its name in bold (step naming guideline): <code>14. Push the config files.</code> Then the details.</li>
+  <li><strong>Numbered and named.</strong> Every step is an item of an ordered list, starting with its name in bold (step naming guideline): <strong>14. Deploy staging.</strong> Then the details.</li>
   <li><strong>Numbers run on.</strong> Each section's list continues from the last with <code>&lt;ol class="steps" start="14"&gt;</code>, so a step number is unique on the page. When a step is added or removed, renumber the rest and fix every "step N" reference.</li>
-  <li><strong>One job per step.</strong> If the name needs "and", it's probably two steps. A step may hold a short command block or a nested list of settings.</li>
-  <li><strong>Commands are copyable.</strong> A command goes in a <code>&lt;pre&gt;&lt;code&gt;</code> block under a where label (§5), complete and ready to paste, with placeholders in capitals (§9). Don't put prompts (<code>$</code>, <code>#</code>) in front of commands.</li>
-  <li><strong>Say what success looks like.</strong> When the output matters, say what it should show ("prints <code>ready</code>"), not only what to type.</li>
-  <li><strong>Safe to repeat.</strong> Prefer commands that do no harm when run twice (<code>install -d</code>, <code>cp -n</code>, <code>mkdir -p</code>). When a step can't be repeated, say so.</li>
+  <li><strong>One job per step.</strong> If the name needs "and", it's probably two steps.</li>
+  <li><strong>Copyable commands.</strong> A command goes in a <code>&lt;pre&gt;&lt;code&gt;</code> block under a where label (§6), complete and ready to paste, with placeholders in capitals (§10). No prompts (<code>$</code>, <code>#</code>) in front.</li>
+  <li><strong>Say what success looks like.</strong> When the output matters, say what it should show ("P3 shows OK", "prints ready"), not only what to do.</li>
+  <li><strong>Safe to repeat.</strong> Prefer steps that do no harm when done twice. DevDock's actions are; for a command, use <code>install -d</code>, <code>cp -n</code>, <code>mkdir -p</code>. When a step can't be repeated, say so.</li>
+  <li><strong>Repeated work is a step, not a footnote.</strong> If something has to be done again whenever something changes (a file copied to the server, a setting re-filled), the runbook says when, in the step and in the release runbook. A step that installs something "once" is only right if nothing will ever change it.</li>
 </ul>
 
-<h2 id="where">5. Where labels</h2>
-<p>A command run in the wrong place is the most common runbook mistake. Every command block has a label just above it saying where it runs, and in which shell when that matters.</p>
+<h2 id="where">6. Where labels</h2>
+<p>A step done in the wrong place is the most common runbook mistake. Every step with a command or a click path has a label just above it saying where it's done.</p>
 <div class="doc-table"><table>
   <thead><tr><th>Label</th><th>Means</th></tr></thead>
   <tbody>
+    <tr><td><span class="where">In DevDock</span></td><td>DevDock's window on the operator's computer. Give the click path. Add the MCP tool when an agent might do it.</td></tr>
     <tr><td><span class="where">Local (Git Bash)</span></td><td>On the operator's computer, in Git Bash, from the repository root unless the step says otherwise.</td></tr>
     <tr><td><span class="where">Local (PowerShell)</span></td><td>On the operator's computer, in PowerShell.</td></tr>
-    <tr><td><span class="where">On the VPS</span></td><td>In an SSH session on the server, as the <code>deploy</code> user unless the step says otherwise.</td></tr>
-    <tr><td><span class="where">In GitHub</span> <span class="where">In Supabase</span></td><td>A web dashboard. Give the click path: <strong>Settings → Secrets and variables → Actions</strong>.</td></tr>
+    <tr><td><span class="where">In GitHub</span> <span class="where">In Cloudflare</span></td><td>A web dashboard, for what DevDock doesn't do. Give the click path: Settings → Branches.</td></tr>
+    <tr><td><span class="where">On the VPS (fallback, outside DevDock)</span></td><td>An SSH session on the server as the deploy user, only where DevDock has no action (§3.3).</td></tr>
   </tbody>
 </table></div>
-<pre><code>&lt;span class="where"&gt;Local (Git Bash)&lt;/span&gt;
-&lt;pre&gt;&lt;code&gt;cloud/deploy/scripts/site-files.sh production deploy@VPS_IP&lt;/code&gt;&lt;/pre&gt;</code></pre>
+<pre><code>&lt;span class="where"&gt;In DevDock&lt;/span&gt;
+&lt;p&gt;Releases &amp; rollback → LP Custom Cleaners → staging → Deploy → Preview, then Deploy staging.&lt;/p&gt;</code></pre>
 <pre><code>.where { display: inline-block; margin: 6px 0 -4px; padding: 1px 10px; border-radius: 999px;
          background: var(--soft); border: 1px solid var(--line); color: var(--muted);
          font-size: 13px; font-weight: 600; }</code></pre>
 
-<h2 id="gates">6. Gates and notes</h2>
-<h3>6.1 Gates</h3>
+<h2 id="gates">7. Gates and notes</h2>
+<h3>7.1 Gates</h3>
 <ul>
-  <li>A gate closes a stage the next stage depends on. It names one observable result: a page, a command's output, a dashboard row.</li>
-  <li>Write it as what to check and what it should show: <em>Gate: <code>site-files.sh</code> prints <code>ready</code>.</em></li>
+  <li>A gate closes a stage the next stage depends on. It names one observable result: a DevDock check, a page, a command's output.</li>
+  <li>Write it as what to check and what it should show: <em>Gate: the Deploy Preview shows S1–S3 and P1–P6 OK.</em></li>
+  <li>Where DevDock records the gate itself (Deploy's checks), the runbook points at the check. It doesn't ask the reader to mark it.</li>
   <li>Don't move on until it passes. If it can't pass, go to troubleshooting, not to the next stage.</li>
 </ul>
-<div class="note gate"><strong>Gate:</strong> the repository's Actions secrets list shows <code>VPS_IP</code>, <code>VPS_USER</code>, <code>VPS_DEPLOY_KEY</code> and <code>VPS_KNOWN_HOSTS</code>.</div>
-<h3>6.2 Notes and warnings</h3>
+<div class="note gate"><strong>Gate:</strong> Databases → Instances → lpcleaners-live shows production bound, and the Deploy Preview's P3 lists no setting that needs you.</div>
+<h3>7.2 Notes and warnings</h3>
 <ul>
-  <li><strong>Note</strong> (<code>.note</code>): context the reader needs to do the step right, such as why a value differs per environment.</li>
-  <li><strong>Warning</strong> (<code>.note.warn</code>): something that breaks production, loses data or leaks a secret if done wrong. Start with the rule in bold: <strong>Never set <code>DEV_AUTH_BYPASS</code> in production.</strong></li>
+  <li><strong>Note</strong> (<code>.note</code>): context the reader needs to do the step right.</li>
+  <li><strong>Warning</strong> (<code>.note.warn</code>): something that breaks production, loses data or leaks a secret if done wrong. Start with the rule in bold: <em>Never install a local Caddyfile over the server's.</em></li>
   <li>Use them sparingly. A page full of warnings has none.</li>
 </ul>
-<pre><code>.note      { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--note-line); border-radius: 8px; background: var(--note); }
-.note.warn { border-color: var(--warn-line); background: var(--warn); }
-.note.gate { border-color: var(--good-line); background: var(--good); }</code></pre>
 
-<h2 id="secrets">7. Secrets</h2>
-<h3>7.1 The rule</h3>
+<h2 id="secrets">8. Secrets and settings</h2>
+<h3>8.1 The rule</h3>
 <ul>
-  <li><strong>Master copy in <code>~/Secrets/&lt;project-stub&gt;/</code>.</strong> Every generated or filled-in secret (server env files, passwords, keys, tokens) has its master copy on the operator's computer, in one folder per project and environment: <code>~/Secrets/little-loves-staging/</code>, <code>~/Secrets/little-loves-live/</code>. Never in a repository, not even gitignored on the server.</li>
-  <li><strong>Fill in locally, then push.</strong> A runbook starts each server file from its template in <code>~/Secrets/&lt;project-stub&gt;/</code>, fills it in there, and pushes it to the server. A later change is made to the local copy and pushed again. Never tell the reader to edit a secret file only on the server: the next push undoes it, and the local copy goes stale.</li>
-  <li><strong>Hosted variables are copies too.</strong> Values set in GitHub Actions secrets, Railway or another dashboard have their master copy in the same folder (for example <code>~/Secrets/paragon-api-live/railway.env</code>). Rotating a value means: update the local copy, then the platform.</li>
-  <li><strong>Write generated values straight to the local file.</strong> <code>openssl rand -hex 32</code> output goes into the local env file, not into a terminal scrollback, chat or ticket.</li>
-  <li><strong>Never print values.</strong> Check scripts print setting <em>names</em> that are missing or still placeholders, never values. A runbook never shows a real value, and never asks the reader to paste one into chat.</li>
-  <li><strong>Exceptions, stated where they apply.</strong> SSH keys stay in <code>~/.ssh</code>. A long-lived signing key may be kept offline only. Files a deploy writes itself (<code>.deploy.env</code>) aren't kept locally. A local-dev <code>.env</code> with dev-only values may stay gitignored in the repository folder. Say which exception applies in the step.</li>
+  <li><strong>Master copy in <code>~/Secrets/</code>.</strong> Every generated or filled-in secret and server setting (server env files, passwords, keys, tokens) has its master copy on the operator's computer, in one folder per project and environment. Never in a repository, not even gitignored.</li>
+  <li><strong>DevDock fills and installs.</strong> DevDock's Deploy (P3) fills the server's settings from the master copy, DevDock's own values (database, mail, push) and generated values, and installs them. A runbook says "Deploy fills it" or "change it in the master copy, then Site files → Use master copy" (Releases &amp; rollback), not a push script.</li>
+  <li><strong>Never edit only on the server.</strong> The next fill or install undoes it, and the master copy goes stale. A value changed in the master copy reaches the server through DevDock; until DevDock T200 is built, Deploy fills only settings that are missing or empty, so a changed value needs "Use master copy".</li>
+  <li><strong>Hosted variables are copies too.</strong> Values set in GitHub Actions secrets or another dashboard have their master copy in the same folder. DevDock pushes the <code>VPS_*</code> secrets itself (P4).</li>
+  <li><strong>Never print values.</strong> A runbook names settings, never their values, and never asks the reader to paste one into chat.</li>
+  <li><strong>Exceptions, stated where they apply.</strong> SSH keys stay in <code>~/.ssh</code>. Files a deploy writes itself (<code>.deploy.env</code>) aren't kept locally. A local-dev <code>.env</code> with dev-only values may stay gitignored in the repository folder.</li>
 </ul>
-<h3>7.2 Folder names</h3>
-<p><code>&lt;project&gt;-&lt;environment&gt;</code>, lowercase, with hyphens: <code>little-loves-live</code>, <code>tossandtumble-staging</code>, <code>chartchemy-mini</code>. Secrets for shared infrastructure (the VPS itself, the edge, a mail server) go in a folder named for it: <code>~/Secrets/vps-contabo/</code>, <code>~/Secrets/mailcow/</code>. The "Before you start" section names the folder the runbook uses.</p>
-<h3>7.3 The push step</h3>
-<p>One push block per runbook, which later steps refer to. It strips Windows line endings (Docker would keep the <code>\r</code> in every value), never leaves a secret file readable by others, and sets the final modes.</p>
-<span class="where">Local (Git Bash)</span>
-<pre><code>cd ~/Secrets/PROJECT-ENV
-for f in api.env web-config.json; do
-  tr -d '\r' &lt; "$f" | ssh deploy@VPS_IP "umask 077; cat &gt; /opt/SITE_SLUG/$f"
-done
-ssh deploy@VPS_IP "cd /opt/SITE_SLUG &amp;&amp; chmod 600 api.env &amp;&amp; chmod 644 web-config.json"</code></pre>
-<p>After a push, the step names the container to restart so the new values are read.</p>
-<div class="note warn"><strong>Never put a secret in a file served to browsers.</strong> Public config (such as <code>web-config.json</code>) holds only publishable values. Say so next to the step that fills it in.</div>
+<h3>8.2 Folder names</h3>
+<p><code>&lt;project-id&gt;-&lt;environment&gt;</code>, lowercase with hyphens, as DevDock names them: <code>~/Secrets/lp-custom-cleaners-website-production/</code>, <code>~/Secrets/little-loves-cloud-staging/</code>. Shared infrastructure has a folder named for it: <code>~/Secrets/vps-contabo/</code>, <code>~/Secrets/mailcow/</code>. "Before you start" names the folders the runbook uses; check the name in DevDock (the environment's Site files) rather than guessing it.</p>
+<h3>8.3 Settings tables</h3>
+<ul>
+  <li>A settings table is taken from the repository's templates (<code>*.env.example</code>), not written from memory. When a template changes, the table changes in the same commit.</li>
+  <li>Columns: the setting, what it's for, where its value comes from (DevDock's database, mail or push values; generated; the master copy; the workflow), and whether it's secret.</li>
+  <li>A setting the app still reads but the template dropped is listed as such, not silently left out.</li>
+  <li>Never put a secret in a file served to browsers. Public config holds only publishable values; say so next to it.</li>
+</ul>
 
-<h2 id="envs">8. Environments</h2>
+<h2 id="envs">9. Environments and databases</h2>
 <ul>
   <li><strong>Dev, then staging, then live.</strong> In a runbook that covers more than one environment, the dev steps come first. Staging steps are a later stage that starts with the operator's deploy; live comes after that. Don't mix them in one pass.</li>
-  <li><strong>Say which environment each step is for</strong> when the page covers more than one, in the section name ("5. Set up staging") or a table of per-environment values.</li>
-  <li><strong>Separate values per environment.</strong> Each environment has its own secrets folder and its own generated values. Say "don't reuse live's" where a reader might copy one.</li>
-  <li><strong>Live is touched last and least.</strong> A step that changes live data or live settings carries a warning and, where possible, a way back.</li>
+  <li><strong>Every environment the project has.</strong> When staging exists, the runbook covers it next to production, with its own values: its repository secret suffix (<code>_STAGING</code>), its secrets folder, its database, its sender address. Don't describe staging as sharing live's unless DevDock shows it does.</li>
+  <li><strong>The database as DevDock has it.</strong> A table per environment: which instance it is on (DevDock's local instance, a shared one, or the project's own), its schema, where its auth settings are (Databases → Instances → &lt;instance&gt; → Auth settings), how data is copied (DevDock's copy, with scrub for live data), and how it's restored (DevDock's database and files restores). Take it from DevDock (<code>get_databases</code>, <code>get_instances</code>), not from an older runbook.</li>
+  <li><strong>Migrations say where they run:</strong> in the deploy job (<code>deploy.migrate</code> in <code>devdock.yaml</code>), in a dev service's start, or by hand. Not "when the API starts" unless the code does that.</li>
+  <li><strong>Live is touched last and least.</strong> A step that changes live data or live settings carries a warning and, where possible, a way back. DevDock asks the operator to confirm live actions; the runbook says so.</li>
 </ul>
 
-<h2 id="placeholders">9. Placeholders and values</h2>
+<h2 id="placeholders">10. Placeholders and values</h2>
 <ul>
-  <li>Placeholders are in capitals with underscores: <code>VPS_IP</code>, <code>SITE_SLUG</code>, <code>YOUR_GITHUB_OWNER</code>. Explain each one the first time it appears, or in "Before you start".</li>
-  <li>Use the real names of things that aren't secret: paths, user names, domains, schema names, setting keys.</li>
+  <li>Placeholders are in capitals with underscores: <code>VPS_IP</code>, <code>SITE_SLUG</code>. Explain each one the first time it appears, or in "Before you start".</li>
+  <li>Use the real names of things that aren't secret: DevDock screens, project and environment names, paths, schema names, setting keys, workflow file names.</li>
+  <li>Name workflows by their file (<code>build-and-deploy-staging.yml</code>), not their display name, which DevDock may change when it regenerates them.</li>
   <li>Example values use reserved names: <code>example.com</code>, <code>203.0.113.10</code>.</li>
   <li>Never a real password, key, token or connection string, not even an old one.</li>
 </ul>
 
-<h2 id="skeleton">10. Skeleton</h2>
+<h2 id="current">11. Keeping a runbook true</h2>
+<ol>
+  <li><strong>Change it with the change.</strong> Work that changes how something is done (a compose file, a template, a workflow, a database move, a DevDock feature that replaces hand steps) updates the runbooks that describe it in the same piece of work. The plan or tweak says which runbooks it touches.</li>
+  <li><strong>Check it against reality.</strong> Before relying on a runbook that hasn't been touched for a while, compare it with the repository (compose files, workflows, <code>devdock.yaml</code>, templates, code) and with DevDock's read-only tools. A runbook whose last change is older than the deploy files it describes is suspect.</li>
+  <li><strong>Rewrite, don't stack banners.</strong> A runbook that is superseded is rewritten, or moved to <code>docs/runbooks/archived/</code> with a one-line pointer to what replaced it. A banner above steps that no longer work is not allowed: readers follow the steps.</li>
+  <li><strong>Date the change.</strong> A short note under the title: the date, what changed and why ("7 December 2026: the compose file is copied again whenever it changes; both production deploys failed without it").</li>
+  <li><strong>Remove gap lines when DevDock closes them.</strong> When a DevDock tweak named in a runbook is built, its log lists the runbooks whose line should go, and they're updated.</li>
+</ol>
+
+<h2 id="skeleton">12. Skeleton</h2>
 <p>The page shell, contents script and theme toggle are those of the HTML documentation guideline; only the body is shown.</p>
-<pre><code>&lt;h1&gt;Deploy to the VPS&lt;/h1&gt;
-&lt;p&gt;Puts a release of the API and web app on the VPS for one environment. About 20 minutes the first time.&lt;/p&gt;
+<pre><code>&lt;h1&gt;Release to staging&lt;/h1&gt;
+&lt;p&gt;Puts a release of the app on staging through DevDock. About 10 minutes.&lt;/p&gt;
+&lt;p class="note"&gt;7 December 2026: …&lt;/p&gt;
 
 &lt;h2 id="summary"&gt;1. Summary&lt;/h2&gt;
 &lt;ul&gt;&lt;li&gt;…&lt;/li&gt;&lt;/ul&gt;
 
 &lt;h2 id="before"&gt;2. Before you start&lt;/h2&gt;
 &lt;ul&gt;
-  &lt;li&gt;SSH access as &lt;code&gt;deploy&lt;/code&gt; (&lt;a href="vps-setup.html"&gt;VPS setup&lt;/a&gt; done).&lt;/li&gt;
-  &lt;li&gt;&lt;code&gt;~/Secrets/PROJECT-ENV/&lt;/code&gt; with &lt;code&gt;api.env&lt;/code&gt; filled in (§7 of the runbook guideline).&lt;/li&gt;
+  &lt;li&gt;The project and its staging environment in DevDock.&lt;/li&gt;
+  &lt;li&gt;&lt;code&gt;~/Secrets/PROJECT-staging/api.env&lt;/code&gt;, the master copy (§8 of the runbook guideline).&lt;/li&gt;
 &lt;/ul&gt;
 
-&lt;h2 id="files"&gt;3. Put the files on the server&lt;/h2&gt;
+&lt;h2 id="release"&gt;3. Release&lt;/h2&gt;
 &lt;ol class="steps" start="1"&gt;
-  &lt;li&gt;&lt;strong&gt;Start the local copies.&lt;/strong&gt; …
-    &lt;span class="where"&gt;Local (Git Bash)&lt;/span&gt;
-    &lt;pre&gt;&lt;code&gt;…&lt;/code&gt;&lt;/pre&gt;&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Push the config files.&lt;/strong&gt; …&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Check the Preview.&lt;/strong&gt;
+    &lt;span class="where"&gt;In DevDock&lt;/span&gt;
+    &lt;p&gt;Releases &amp; rollback → PROJECT → staging → Deploy → Preview.&lt;/p&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Deploy staging.&lt;/strong&gt; …&lt;/li&gt;
 &lt;/ol&gt;
-&lt;div class="note gate"&gt;&lt;strong&gt;Gate:&lt;/strong&gt; … prints &lt;code&gt;ready&lt;/code&gt;.&lt;/div&gt;
+&lt;div class="note gate"&gt;&lt;strong&gt;Gate:&lt;/strong&gt; the release shows verified on the server.&lt;/div&gt;
 
-&lt;h2 id="release"&gt;4. Release&lt;/h2&gt;
-&lt;ol class="steps" start="3"&gt;…&lt;/ol&gt;
-
-&lt;h2 id="verify"&gt;5. Verify&lt;/h2&gt;
-&lt;h2 id="rollback"&gt;6. Roll back&lt;/h2&gt;
-&lt;h2 id="troubleshooting"&gt;7. Troubleshooting&lt;/h2&gt;
+&lt;h2 id="verify"&gt;4. Verify&lt;/h2&gt;
+&lt;h2 id="rollback"&gt;5. Roll back&lt;/h2&gt;
+&lt;h2 id="troubleshooting"&gt;6. Troubleshooting&lt;/h2&gt;
 &lt;div class="doc-table"&gt;&lt;table&gt;
   &lt;thead&gt;&lt;tr&gt;&lt;th&gt;What you see&lt;/th&gt;&lt;th&gt;Likely cause and fix&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
   &lt;tbody&gt;…&lt;/tbody&gt;
 &lt;/table&gt;&lt;/div&gt;</code></pre>
 
-<h2 id="checklist">11. Checklist</h2>
-<ol>
-  <li><strong>Format.</strong> HTML in <code>docs/runbooks/</code>, in the HTML documentation guideline's shell: dark with a light toggle, side contents, numbered sections, sticky table headers.</li>
+<h2 id="checklist">13. Checklist</h2>
+<ul>
+  <li><strong>Format.</strong> HTML in <code>docs/runbooks/</code>, in the HTML documentation guideline's shell.</li>
   <li><strong>Layout.</strong> Summary, Before you start, procedure, Verify, Roll back, Troubleshooting, in that order.</li>
-  <li><strong>Steps.</strong> Every step numbered and named; numbers run on across sections; every "step N" reference is right.</li>
-  <li><strong>Where.</strong> Every command block has a where label.</li>
+  <li><strong>DevDock.</strong> Every server, database, edge, DNS, mail and release step names a DevDock screen or tool. SSH only as a labelled fallback, with the reason. Releases are Deploy &lt;environment&gt;. Nothing hand-edits what DevDock manages.</li>
+  <li><strong>Gaps.</strong> Each workaround for something DevDock doesn't do yet names the tweak or plan that will close it.</li>
+  <li><strong>Repeats.</strong> Anything that must be redone when something changes says when.</li>
+  <li><strong>Steps.</strong> Every step numbered and named; numbers run on; every "step N" reference is right.</li>
+  <li><strong>Where.</strong> Every command or click path has a where label.</li>
   <li><strong>Gates.</strong> Every stage the next one depends on ends with a gate.</li>
-  <li><strong>Secrets.</strong> Master copies in <code>~/Secrets/&lt;project-stub&gt;/</code>, filled in locally and pushed; no step edits a secret only on the server; no real value anywhere on the page.</li>
-  <li><strong>Environments.</strong> Dev before staging before live; per-environment values kept apart.</li>
+  <li><strong>Secrets and settings.</strong> Master copies in <code>~/Secrets/&lt;project-id&gt;-&lt;environment&gt;/</code>; settings tables from the templates; no step edits a setting only on the server; no real value anywhere.</li>
+  <li><strong>Environments.</strong> Every environment the project has; dev before staging before live; the database per environment as DevDock has it.</li>
+  <li><strong>True.</strong> Checked against the repository and DevDock; dated note on the last change; no banner above dead steps.</li>
   <li><strong>Read the names.</strong> The step names alone tell the whole procedure (step naming guideline §6).</li>
-</ol>
+</ul>
 </main>
 </div>
-
 <script>
 /* light mode toggle */
 (function () {

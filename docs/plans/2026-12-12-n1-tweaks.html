@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tweaks (1)</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #12161c; --fg: #e3e8ef; --muted: #9aa5b4; --line: #2a323d; --soft: #1a2029; --accent: #7aa2ff;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #1c2430; --muted: #5b6675; --line: #dfe4ea; --soft: #f4f6f9; --accent: #1d4ed8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+
+.doc-top { max-width: 1400px; margin: 0 auto; padding: 14px 20px 0; display: flex; justify-content: flex-end; }
+#docTheme { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); cursor: pointer; }
+#docTheme:hover { color: var(--fg); }
+
+.doc-layout { --toc-w: 220px; --toc-gap: 44px; max-width: 1400px; margin: 0 auto; padding: 14px 20px 120px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: var(--toc-gap); }
+nav.doc-toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 14px; }
+nav.doc-toc p { font-weight: 600; margin: 0 0 10px; }
+nav.doc-toc a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); }
+nav.doc-toc a.sub { padding-left: 22px; }
+nav.doc-toc a:hover { color: var(--fg); }
+nav.doc-toc a.is-current { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+@media (max-width: 900px) {
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  nav.doc-toc { position: static; max-height: none; }
+}
+
+main { min-width: 0; }
+main > * { max-width: 780px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 22px; margin: 44px 0 10px; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 30px 0 6px; scroll-margin-top: 16px; }
+.status { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+a { color: var(--accent); }
+code { font: 14px/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--bg); }
+.ask { border-left: 3px solid var(--accent); background: var(--soft); padding: 10px 14px; border-radius: 0 6px 6px 0; }
+
+/* ---------- demos ---------- */
+figure.demo { margin: 14px 0 26px; }
+.demo-bar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.demo-bar button { font: 13px/1 system-ui, "Segoe UI", sans-serif; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--fg); cursor: pointer; }
+.demo-bar button:hover { border-color: var(--accent); }
+.demo-bar button[aria-current="step"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.demo-bar button:disabled { opacity: .45; cursor: default; }
+.demo-bar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.demo-say { flex-basis: 100%; margin: 4px 0 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.demo-say.open { white-space: normal; color: var(--fg); }
+
+/* the mock desktop and QuickSwitch popup (the app's own colours, dark only) */
+.desk { position: relative; width: 740px; height: 420px; margin-top: 10px; border-radius: 10px; overflow: hidden;
+  background: radial-gradient(circle at 75% 85%, #2b4f8f 0, transparent 45%), radial-gradient(circle at 20% 20%, #1c3566 0, transparent 50%), #0d1a33;
+  font: 15px/1.35 "Segoe UI", system-ui, sans-serif; color: #e8eaf0; }
+.taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: rgba(20, 24, 33, .92); border-top: 1px solid #2a2f3b; display: flex; align-items: center; justify-content: flex-end; padding: 0 14px; gap: 10px; font-size: 12px; color: #9a9fad; }
+.tray-qs { width: 18px; height: 18px; border-radius: 4px; background: #6366f1; }
+.scr[hidden] { display: none; }
+.qs { position: absolute; left: 30px; top: 26px; width: 680px; height: 340px; background: #1f2025; border: 1px solid #3a3c45; border-radius: 8px; padding: 14px 20px; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+.weak { color: #9a9fad; } .faint { color: #6c717e; } .small { font-size: 12px; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(99,102,241,.18); color: #a5b4fc; font-weight: 600; letter-spacing: .02em; }
+.kc { display: inline-block; min-width: 34px; padding: 4px 9px; border: 1px solid #3a3c45; border-bottom-width: 3px; border-radius: 6px; background: #2a2c34; font-size: 14px; text-align: center; color: #e8eaf0; }
+.kc.go { border-color: #6366f1; background: rgba(99,102,241,.2); color: #c7d2fe; }
+.plus { color: #6c717e; margin: 0 3px; }
+.btn { font: 14px "Segoe UI", system-ui, sans-serif; padding: 5px 12px; border-radius: 4px; border: 1px solid #3a3c45; background: #2a2c34; color: #e8eaf0; cursor: pointer; }
+.btn.primary { background: #6366f1; border-color: #6366f1; color: #fff; }
+.btn:hover { filter: brightness(1.15); }
+.foot { margin-top: auto; display: flex; align-items: center; gap: 8px; }
+.foot .grow { flex: 1; }
+.hl { outline: 2px solid #fbbf24; outline-offset: 3px; animation: hlpulse .45s ease-in-out infinite alternate; }
+@keyframes hlpulse { from { outline-color: #fbbf24; } to { outline-color: rgba(251,191,36,.25); } }
+
+/* idle: the first press */
+.press { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; background: rgba(13,18,30,.75); border: 1px dashed #4b5563; border-radius: 10px; padding: 16px 24px; cursor: pointer; }
+.press p { margin: 8px 0 0; font-size: 13px; color: #9a9fad; }
+
+/* palette */
+.search { font-size: 20px; color: #6c717e; padding: 2px 0 10px; border-bottom: 1px solid #3a3c45; margin: 0 -20px 6px; padding-left: 20px; }
+.row { display: flex; align-items: center; height: 30px; padding: 0 8px; border-radius: 4px; }
+.row.sel { background: #34365c; }
+.row .t { white-space: nowrap; } .row .sub { color: #6c717e; margin-left: 8px; font-size: 13px; white-space: nowrap; }
+.badge { margin-left: auto; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+.b-win { color: #3b82f6; background: rgba(59,130,246,.18); } .b-tab { color: #f59e0b; background: rgba(245,158,11,.18); }
+.b-fol { color: #22c55e; background: rgba(34,197,94,.18); }
+.statusline { margin-top: auto; display: flex; gap: 12px; font-size: 12px; }
+
+/* option B keyboard */
+.kb { display: flex; flex-direction: column; gap: 4px; padding: 10px; background: #18191d; border: 1px solid #3a3c45; border-radius: 8px; position: relative; }
+.kb .r { display: flex; gap: 4px; }
+.kb .k { width: 24px; height: 24px; border-radius: 4px; background: #2a2c34; border: 1px solid #34363f; font-size: 10px; display: flex; align-items: center; justify-content: center; color: #6c717e; }
+.kb .w2 { width: 40px; } .kb .sp { width: 130px; }
+.kb .k.go { background: rgba(99,102,241,.35); border-color: #818cf8; color: #e0e7ff; font-weight: 600; }
+.kb .k.now { border: 1px dashed #9a9fad; color: #c4c8d2; }
+.hand { position: absolute; left: 4px; top: 4px; width: 92px; bottom: 4px; border-radius: 30px; background: radial-gradient(ellipse at 40% 60%, rgba(129,140,248,.22), transparent 70%); pointer-events: none; }
+.legend { display: flex; gap: 14px; font-size: 12px; margin-top: 8px; color: #9a9fad; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+/* option C banner */
+.banner { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 8px 10px; border-radius: 6px; background: rgba(99,102,241,.12); border-left: 3px solid #6366f1; font-size: 14px; }
+.banner .grow { flex: 1; }
+
+/* option D cards */
+.cards { display: flex; gap: 14px; margin-top: 14px; }
+.card { flex: 1; border: 1px solid #3a3c45; border-radius: 8px; padding: 14px; background: #24252b; display: flex; flex-direction: column; gap: 8px; }
+.card.rec { border: 2px solid #6366f1; background: rgba(99,102,241,.08); }
+.card .ctitle { font-size: 13px; color: #9a9fad; display: flex; justify-content: space-between; }
+
+/* settings mock */
+.tabs { display: flex; align-items: baseline; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid #3a3c45; margin: 0 -20px 10px; padding-left: 20px; }
+.tabs .h { font-size: 20px; margin-right: 6px; } .tabs span { font-size: 15px; color: #9a9fad; padding: 2px 6px; border-radius: 4px; }
+.tabs span.on { background: #34365c; color: #e8eaf0; }
+.dd { display: inline-flex; justify-content: space-between; width: 96px; padding: 3px 8px; border: 1px solid #3a3c45; border-radius: 4px; background: #2a2c34; font-size: 14px; }
+.dd::after { content: "\25BE"; color: #6c717e; }
+.note { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 8px 10px; border-radius: 6px; background: rgba(99,102,241,.12); border-left: 3px solid #6366f1; font-size: 14px; }
+.note .grow { flex: 1; }
+</style>
+</head>
+<body>
+<div class="doc-top"><button type="button" id="docTheme">Light mode</button></div>
+<div class="doc-layout">
+<nav class="doc-toc" aria-label="Contents">
+  <p>Contents</p>
+  <a href="#summary">1. Summary</a>
+  <a href="#t1">2. T1 First run suggests Ctrl+Shift+Q as an efficiency tip</a>
+  <a class="sub" href="#t1-designs">2.1 Tip designs to choose from</a>
+  <a class="sub" href="#t1-a">2.1.1 A. Keycap comparison</a>
+  <a class="sub" href="#t1-b">2.1.2 B. Keyboard map</a>
+  <a class="sub" href="#t1-c">2.1.3 C. Banner over the search box</a>
+  <a class="sub" href="#t1-d">2.1.4 D. Two cards</a>
+  <a class="sub" href="#t1-settings">2.2 The note in Settings</a>
+  <a href="#t2">3. T2 QuickSwitch updates itself from GitHub releases</a>
+  <a class="sub" href="#t2-release">3.1 Publishing a release</a>
+  <a class="sub" href="#t2-demo">3.2 The Updates tab and What's new</a>
+</nav>
+<main>
+<h1>Tweaks (1)</h1>
+<p class="status">Plan 2026-12-12 n1 &middot; status: proposed, not started &middot; the first tweaks list for the project &middot; follows the <a href="../tips/tweaks-guideline.html">project tweaks guideline</a></p>
+
+<h2 id="summary">1. Summary</h2>
+<ul>
+  <li><strong>T1</strong> The first time QuickSwitch opens after it is installed or updated, an <strong>efficiency tip</strong> suggests switching the shortcut to <strong>Ctrl+Shift+Q</strong>, which one hand can press. Ctrl+Win+K stays the default; one click switches, one click keeps. The Shortcut tab in Settings carries the same suggestion as a note. Four designs for the tip are mocked up in &sect;2.1 to choose from.</li>
+  <li><strong>T2</strong> QuickSwitch updates itself from the public GitHub releases. It checks a signed feed published with each release, downloads the new installer, checks its size, checksum and signature, and installs it over itself while it isn't in use, then shows What's new once. A new Updates tab in Settings shows the state and has Check now and Install now. It follows the <a href="../tips/desktop-and-mobile-releases.html">desktop and mobile releases</a> tip. Copies of 0.4.4 and earlier can't update themselves: the first version with T2 is installed by hand once. The next tweak is T3.</li>
+</ul>
+<div class="ask">
+  <p style="margin:0 0 6px"><strong>To decide before building</strong></p>
+  <ol style="margin:0">
+    <li><strong>T1: which tip design</strong>: A, B, C or D (&sect;2.1). Recommendation: <strong>A</strong>. It is clear at a glance, has real buttons, and is simple to build in the app's UI toolkit. B is A with a picture; C stays out of the way but is easy to miss.</li>
+    <li><strong>T1: people who already changed the shortcut.</strong> Recommendation: they don't get the tip (they chose deliberately), only the note in Settings.</li>
+    <li><strong>T1: the Settings note&rsquo;s button.</strong> Recommendation: it fills in the dropdowns and you press Save, like any other change on that tab. The alternative is a button that switches straight away.</li>
+    <li><strong>T2: where the release is signed</strong> (&sect;3, Change). Recommendation: <strong>on this PC</strong>, after GitHub Actions has built the release as a draft: one command signs it, uploads the feed and publishes the draft. The alternative is signing inside GitHub Actions with the key as a repository secret. That needs no extra step, but then anyone who gets into the GitHub account can sign a release too, which is what the signature is there to prevent.</li>
+    <li><strong>T2: installing by itself.</strong> Recommendation: an update installs by itself once QuickSwitch has been closed for 10 minutes (a setting, on by default), and Install now is always there. Nothing is lost when QuickSwitch restarts. The alternative is to only offer it and wait for a click.</li>
+  </ol>
+</div>
+
+<h2 id="t1">2. T1 First run suggests Ctrl+Shift+Q as an efficiency tip; the default stays Ctrl+Win+K</h2>
+<p><strong>Found</strong> on 12 December 2026 by the operator, from daily use: Ctrl+Win+K needs two hands, since K sits on the right of the keyboard. Ctrl+Shift+Q puts all three keys under the left hand, so search opens while the right hand stays on the mouse. (The request remembered the default as Alt+Win+K; it is Ctrl+Win+K.)</p>
+<p><strong>Cause.</strong> Nothing suggests another shortcut today:</p>
+<ul>
+  <li>The default is <code>DEFAULT_HOTKEY = "Ctrl+Win+K"</code> in <code>src/config.rs:10</code>, and the Shortcut tab falls back to the same keys in <code>Shortcut::default</code> (<code>src/os/hotkey.rs:83-90</code>).</li>
+  <li>QuickSwitch doesn't record that it has been run before: <code>Config</code> (<code>src/config.rs:27-51</code>) has no field for it, and the app opens straight to the search box (<code>open</code>, <code>src/app.rs:198</code>).</li>
+  <li>The installer starts the app with <code>--background</code> (<code>packaging/QuickSwitch.iss:70</code>), and so does sign-in (line 67). Nothing shows at install or update time, so the first chance to show a tip is the first time the user opens the popup.</li>
+  <li>The Shortcut tab (<code>src/ui/shortcut.rs:64-113</code>) shows the current shortcut and the dropdowns, with no suggestion.</li>
+</ul>
+<p><strong>Change.</strong></p>
+<ul>
+  <li><strong>When the tip shows:</strong> the first time the popup opens (by the shortcut, the tray icon, or running QuickSwitch.exe again) after an install or an update to the version that has this tweak. It shows in the popup in place of the search box, once.</li>
+  <li><strong>Who sees it:</strong> only someone whose shortcut is still the default Ctrl+Win+K (compared as keys, so <code>ctrl+win+k</code> counts). Someone who picked their own shortcut is marked as having seen the tip, without it showing (open choice 2).</li>
+  <li><strong>The record:</strong> a new <code>shortcut_tip_seen</code> field in <code>config.toml</code>, false when missing. A 0.4.4 config has no such field, so updating users see the tip once, as new installs do. A pure function <code>offer_shortcut_tip(&amp;Config)</code> in <code>src/config.rs</code> decides, so it can be tested. The suggestion is a constant next to the default: <code>SUGGESTED_HOTKEY = "Ctrl+Shift+Q"</code>.</li>
+  <li><strong>The tip view:</strong> a new <code>src/ui/tip.rs</code>, shown in the popup the way the settings view is (<code>QuickSwitchApp.settings</code>, <code>src/app.rs:65</code>), in the design picked from &sect;2.1. It says it is an efficiency tip, shows both shortcuts, and says Ctrl+Win+K stays the default and can be changed any time in Settings &rarr; Shortcut. Enter switches and Esc keeps.</li>
+  <li><strong>Switch:</strong> reuses <code>save_shortcut</code> (<code>src/app.rs:373-395</code>): Ctrl+Shift+Q is registered at once, the tray label and <code>config.toml</code> are updated, and the search box opens with &ldquo;Shortcut changed to Ctrl+Shift+Q&rdquo;. If another app already holds Ctrl+Shift+Q, the tip stays open with the reason in red, Ctrl+Win+K keeps working, and Keep is still there.</li>
+  <li><strong>Keep:</strong> nothing changes. The search box opens with &ldquo;Kept Ctrl+Win+K. The tip is also in Settings &rarr; Shortcut.&rdquo;</li>
+  <li><strong>Seen:</strong> Switch, Keep, Esc, or the popup closing while the tip is open (focus moves away) all count as seen. The field is saved at once, and the tip never comes back on its own.</li>
+  <li><strong>The Settings note:</strong> on the Shortcut tab, under &ldquo;Current: &hellip;&rdquo;, a note shows whenever the current shortcut isn't Ctrl+Shift+Q and the dropdowns don't already show it: &ldquo;Efficiency tip: Ctrl+Shift+Q opens QuickSwitch with one hand.&rdquo; with a <strong>Use Ctrl+Shift+Q</strong> button. The button sets the dropdowns to Ctrl + Shift + Q, and Save (or Enter) applies it as usual (open choice 3). See &sect;2.2.</li>
+  <li><strong>Worth knowing:</strong> a global shortcut takes the keys from every other app. Firefox uses Ctrl+Shift+Q to quit, so after switching, that press opens QuickSwitch rather than closing the browser. The tip doesn't need to say so, but the README's shortcut section will.</li>
+  <li><strong>Docs:</strong> the README and <code>packaging/README.txt</code> mention the tip and the suggested shortcut next to the default. CHANGELOG entry. The installer's shortcut comment (<code>QuickSwitch.iss:62</code>) stays Ctrl+Win+K, since that is still the default.</li>
+  <li><strong>Not chosen:</strong>
+    <ul>
+      <li><em>Making Ctrl+Shift+Q the default.</em> Ruled out in the request: Ctrl+Win+K stays the default, and the change is the user's choice.</li>
+      <li><em>Showing the tip as soon as the app starts.</em> The app starts with <code>--background</code> after an install and at every sign-in, and a window appearing then would be a surprise. The first open is a moment when the user is already looking at QuickSwitch.</li>
+      <li><em>A Windows notification (toast).</em> It is easy to miss, needs its own buttons and app registration, and doesn't match the app's own look.</li>
+      <li><em>Showing the tip on every open until answered.</em> Once is enough, and the Settings note stays for anyone who changes their mind.</li>
+    </ul>
+  </li>
+  <li><strong>Tests:</strong>
+    <ul>
+      <li>A config without <code>shortcut_tip_seen</code> (a 0.4.4 file) loads with it false, and <code>offer_shortcut_tip</code> is true.</li>
+      <li>No config file (new install): the tip is offered.</li>
+      <li>Hotkey <code>Ctrl+Win+K</code> or <code>ctrl+win+k</code>: offered. Hotkey <code>Alt+Space</code>: not offered. Hotkey <code>Ctrl+Shift+Q</code>: not offered.</li>
+      <li><code>shortcut_tip_seen = true</code>: not offered, whatever the hotkey.</li>
+      <li><code>Shortcut::from_text("Ctrl+Shift+Q")</code> gives Ctrl, Shift and Q, and <code>to_text()</code> gives back <code>"Ctrl+Shift+Q"</code>.</li>
+      <li>Shortcut tab: the note shows for current <code>Ctrl+Win+K</code>, not for current <code>Ctrl+Shift+Q</code>, and not once the dropdowns show Ctrl+Shift+Q. The button sets the dropdowns to Ctrl + Shift + Q.</li>
+      <li>Config round trip keeps <code>shortcut_tip_seen</code>.</li>
+      <li>Not tested by the agent: real registration of Ctrl+Shift+Q and the flow in the app (operator, see First use).</li>
+    </ul>
+  </li>
+</ul>
+<p><strong>Size.</strong> About 15&ndash;20 minutes of agent time for design A or D (C about the same, B about 5 minutes more for the keyboard drawing). Your check of the first run and of an update over 0.4.4 comes on top.</p>
+<p><strong>First use.</strong> Install the new version over 0.4.4, then press Ctrl+Win+K: the tip shows in place of the search box. Pick Switch and press Ctrl+Shift+Q to see it open. Then open Settings &rarr; Shortcut from the tray and check the note is gone, or set the shortcut back to Ctrl+Win+K and check the note is there.</p>
+
+<h3 id="t1-designs">2.1 Tip designs to choose from</h3>
+<p>Each mockup is drawn at the popup's real size (680 &times; 340) in the app's colours, over a desktop. Click the buttons inside the mockup, or use the bar: <strong>Show me</strong> points at the next click and makes it, <strong>Play all</strong> runs the whole flow. Every design leads to the same two endings: the search box with &ldquo;Shortcut changed to Ctrl+Shift+Q&rdquo;, or with &ldquo;Kept Ctrl+Win+K&rdquo;.</p>
+
+<h3 id="t1-a">2.1.1 A. Keycap comparison (recommended)</h3>
+<p>A short headline, one sentence of why, and the two shortcuts drawn as keys one above the other: the current one plain, the suggested one in the accent colour. Switch is the main button.</p>
+<figure class="demo" data-flow="tip">
+  <div class="desk">
+    <div class="scr" data-s="idle">
+      <div class="press" data-go="tip"><span class="kc">Ctrl</span><span class="plus">+</span><span class="kc">Win</span><span class="plus">+</span><span class="kc">K</span><p>The first press after installing or updating</p></div>
+    </div>
+    <div class="scr" data-s="tip">
+      <div class="qs">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill">EFFICIENCY TIP</span><span class="faint small">QuickSwitch</span></div>
+        <div style="font-size:21px;margin:12px 0 4px">Open QuickSwitch with one hand</div>
+        <div class="weak" style="font-size:14px;max-width:560px">Ctrl, Shift and Q sit together under your left hand, so search opens without reaching across the keyboard. Ctrl+Win+K stays the default; this is only a suggestion.</div>
+        <div style="display:grid;grid-template-columns:60px auto 1fr;gap:12px 14px;align-items:center;margin-top:20px">
+          <span class="faint small">NOW</span>
+          <span><span class="kc">Ctrl</span><span class="plus">+</span><span class="kc">Win</span><span class="plus">+</span><span class="kc">K</span></span>
+          <span class="faint small">two hands</span>
+          <span class="small" style="color:#a5b4fc">TRY</span>
+          <span><span class="kc go">Ctrl</span><span class="plus">+</span><span class="kc go">Shift</span><span class="plus">+</span><span class="kc go">Q</span></span>
+          <span class="small" style="color:#a5b4fc">one hand, all on the left</span>
+        </div>
+        <div class="foot">
+          <span class="faint small grow">Enter switch &nbsp; Esc keep &nbsp; Change it any time in Settings &rarr; Shortcut</span>
+          <button class="btn" data-go="kept">Keep Ctrl+Win+K</button>
+          <button class="btn primary" data-go="switched">Switch to Ctrl+Shift+Q</button>
+        </div>
+      </div>
+    </div>
+    <div class="scr" data-s="switched" data-palette="Shortcut changed to Ctrl+Shift+Q"></div>
+    <div class="scr" data-s="kept" data-palette="Kept Ctrl+Win+K. The tip is also in Settings &rarr; Shortcut."></div>
+    <div class="taskbar"><span class="tray-qs" title="QuickSwitch"></span><span>12:40</span></div>
+  </div>
+</figure>
+
+<h3 id="t1-b">2.1.2 B. Keyboard map</h3>
+<p>A small keyboard on the left shows where the keys are: Ctrl, Shift and Q lit under a glow for the left hand, Ctrl+Win+K's keys outlined. The text and buttons sit on the right. The most persuasive picture, and a little more to build (the keyboard is painted shapes).</p>
+<figure class="demo" data-flow="tip">
+  <div class="desk">
+    <div class="scr" data-s="idle">
+      <div class="press" data-go="tip"><span class="kc">Ctrl</span><span class="plus">+</span><span class="kc">Win</span><span class="plus">+</span><span class="kc">K</span><p>The first press after installing or updating</p></div>
+    </div>
+    <div class="scr" data-s="tip">
+      <div class="qs">
+        <span class="pill" style="align-self:flex-start">EFFICIENCY TIP</span>
+        <div style="display:flex;gap:22px;margin-top:14px;align-items:flex-start">
+          <div>
+            <div class="kb">
+              <div class="hand"></div>
+              <div class="r"><span class="k go">Q</span><span class="k">W</span><span class="k">E</span><span class="k">R</span><span class="k">T</span><span class="k">Y</span><span class="k">U</span><span class="k">I</span><span class="k">O</span><span class="k">P</span></div>
+              <div class="r" style="padding-left:8px"><span class="k">A</span><span class="k">S</span><span class="k">D</span><span class="k">F</span><span class="k">G</span><span class="k">H</span><span class="k">J</span><span class="k now">K</span><span class="k">L</span></div>
+              <div class="r"><span class="k w2 go">Shift</span><span class="k">Z</span><span class="k">X</span><span class="k">C</span><span class="k">V</span><span class="k">B</span><span class="k">N</span><span class="k">M</span></div>
+              <div class="r"><span class="k w2 go">Ctrl</span><span class="k now">Win</span><span class="k">Alt</span><span class="k sp"></span><span class="k">Alt</span></div>
+            </div>
+            <div class="legend"><span><i style="background:rgba(99,102,241,.6)"></i>Ctrl+Shift+Q</span><span><i style="border:1px dashed #9a9fad"></i>Ctrl+Win+K (now)</span></div>
+          </div>
+          <div style="flex:1">
+            <div style="font-size:20px;margin-bottom:6px">One hand is enough</div>
+            <div class="weak" style="font-size:14px">With Ctrl+Shift+Q your left hand opens search and your right hand stays on the mouse.</div>
+            <div class="faint small" style="margin-top:10px">Ctrl+Win+K stays the default. You can change it any time in Settings &rarr; Shortcut.</div>
+          </div>
+        </div>
+        <div class="foot">
+          <span class="faint small grow">Enter switch &nbsp; Esc keep</span>
+          <button class="btn" data-go="kept">Keep Ctrl+Win+K</button>
+          <button class="btn primary" data-go="switched">Switch to Ctrl+Shift+Q</button>
+        </div>
+      </div>
+    </div>
+    <div class="scr" data-s="switched" data-palette="Shortcut changed to Ctrl+Shift+Q"></div>
+    <div class="scr" data-s="kept" data-palette="Kept Ctrl+Win+K. The tip is also in Settings &rarr; Shortcut."></div>
+    <div class="taskbar"><span class="tray-qs" title="QuickSwitch"></span><span>12:40</span></div>
+  </div>
+</figure>
+
+<h3 id="t1-c">2.1.3 C. Banner over the search box</h3>
+<p>The search box opens as usual, with a one-line banner above the results. The user can type straight away and ignore it. The lightest touch, but easy to skim past, and Enter still picks a result, so the banner is answered with the mouse (or Tab to its buttons).</p>
+<figure class="demo" data-flow="tip">
+  <div class="desk">
+    <div class="scr" data-s="idle">
+      <div class="press" data-go="tip"><span class="kc">Ctrl</span><span class="plus">+</span><span class="kc">Win</span><span class="plus">+</span><span class="kc">K</span><p>The first press after installing or updating</p></div>
+    </div>
+    <div class="scr" data-s="tip" data-palette="" data-banner="1"></div>
+    <div class="scr" data-s="switched" data-palette="Shortcut changed to Ctrl+Shift+Q"></div>
+    <div class="scr" data-s="kept" data-palette="Kept Ctrl+Win+K. The tip is also in Settings &rarr; Shortcut."></div>
+    <div class="taskbar"><span class="tray-qs" title="QuickSwitch"></span><span>12:40</span></div>
+  </div>
+</figure>
+
+<h3 id="t1-d">2.1.4 D. Two cards</h3>
+<p>The choice laid out as two cards, the suggestion marked as recommended. Each card has its own button, and the arrow keys move between them. Reads as &ldquo;pick one&rdquo;, so it feels more like a setup step than a tip.</p>
+<figure class="demo" data-flow="tip">
+  <div class="desk">
+    <div class="scr" data-s="idle">
+      <div class="press" data-go="tip"><span class="kc">Ctrl</span><span class="plus">+</span><span class="kc">Win</span><span class="plus">+</span><span class="kc">K</span><p>The first press after installing or updating</p></div>
+    </div>
+    <div class="scr" data-s="tip">
+      <div class="qs">
+        <div style="display:flex;gap:10px;align-items:center"><span class="pill">EFFICIENCY TIP</span><span style="font-size:19px">Which shortcut opens QuickSwitch?</span></div>
+        <div class="cards">
+          <div class="card">
+            <div class="ctitle"><span>DEFAULT</span><span>in use</span></div>
+            <div><span class="kc">Ctrl</span><span class="plus">+</span><span class="kc">Win</span><span class="plus">+</span><span class="kc">K</span></div>
+            <div class="weak small">Both hands: K is on the right of the keyboard.</div>
+            <button class="btn" style="align-self:flex-start;margin-top:auto" data-go="kept">Keep</button>
+          </div>
+          <div class="card rec">
+            <div class="ctitle"><span style="color:#a5b4fc">ONE HAND</span><span style="color:#a5b4fc">recommended</span></div>
+            <div><span class="kc go">Ctrl</span><span class="plus">+</span><span class="kc go">Shift</span><span class="plus">+</span><span class="kc go">Q</span></div>
+            <div class="weak small">All three keys under your left hand; the right stays on the mouse.</div>
+            <button class="btn primary" style="align-self:flex-start;margin-top:auto" data-go="switched">Switch</button>
+          </div>
+        </div>
+        <div class="foot"><span class="faint small grow">&larr; &rarr; pick &nbsp; Enter confirm &nbsp; Esc keep the default &nbsp; Settings &rarr; Shortcut any time</span></div>
+      </div>
+    </div>
+    <div class="scr" data-s="switched" data-palette="Shortcut changed to Ctrl+Shift+Q"></div>
+    <div class="scr" data-s="kept" data-palette="Kept Ctrl+Win+K. The tip is also in Settings &rarr; Shortcut."></div>
+    <div class="taskbar"><span class="tray-qs" title="QuickSwitch"></span><span>12:40</span></div>
+  </div>
+</figure>
+
+<h3 id="t1-settings">2.2 The note in Settings</h3>
+<p>The Shortcut tab keeps its dropdowns. The note sits under them while the shortcut in use isn't Ctrl+Shift+Q. Its button fills in the dropdowns, and Save applies the change as any other change on this tab does. Saving closes Settings and shows the search box with &ldquo;Shortcut changed to Ctrl+Shift+Q&rdquo;, as today. The next time the tab opens, the note is gone.</p>
+<figure class="demo" data-flow="settings">
+  <div class="desk">
+    <div class="scr" data-s="set" data-settings="before"></div>
+    <div class="scr" data-s="filled" data-settings="filled"></div>
+    <div class="scr" data-s="saved" data-palette="Shortcut changed to Ctrl+Shift+Q"></div>
+    <div class="taskbar"><span class="tray-qs" title="QuickSwitch"></span><span>12:40</span></div>
+  </div>
+</figure>
+
+<h2 id="t2">3. T2 QuickSwitch updates itself from GitHub releases</h2>
+<p><strong>Found</strong> on 12 December 2026 by the operator: every new version has to be downloaded from the Releases page and installed by hand, so installed copies fall behind. The repository is public and every release is already on GitHub, so the app can take its updates from there.</p>
+<p><strong>Cause.</strong> Nothing in the app looks for a newer version:</p>
+<ul>
+  <li>No update code and no HTTP client: the dependencies (<code>Cargo.toml:23-32</code>) have neither, nor anything to check a checksum or signature.</li>
+  <li>The release workflow (<code>.github/workflows/release.yml</code>) builds on a <code>v*</code> tag and publishes the setup and the portable ZIP straight away, with no feed file an app could read.</li>
+  <li>The installer (<code>packaging/QuickSwitch.iss</code>) already installs over the old version without uninstalling (same <code>AppId</code>), per user, no administrator prompt, and closes a running copy with <code>--exit</code> (lines 76-90). But its only &ldquo;start QuickSwitch&rdquo; entry is skipped in a silent install (<code>skipifsilent</code>, line 70), so after a silent update nothing would start it again.</li>
+  <li>The installer's <code>README.txt</code> has <code>isreadme</code> (line 58), so the finish page offers to open the README, ticked. That goes against our installer default (no document opened by default) and is fixed in the same change.</li>
+  <li>What changed is only in <code>CHANGELOG.md</code>, which the release workflow turns into the release notes (<code>scripts/changelog-section.ps1</code>). The app never shows it.</li>
+</ul>
+<p><strong>Change.</strong> It follows the <a href="../tips/desktop-and-mobile-releases.html">desktop and mobile releases</a> tip, adjusted for an app that releases through GitHub instead of a DevDock site. Where it differs, it says so.</p>
+<ul>
+  <li><strong>Who may download:</strong> anyone. A public, signed feed (tip &sect;3.2, first option). Nothing secret ships in the app.</li>
+  <li><strong>The feed:</strong> a <code>latest.json</code> attached to every release, read from <code>https://github.com/ntoussaintdev/quickswitch/releases/latest/download/latest.json</code>. It has <code>version</code>, <code>installer</code> (<code>QuickSwitch-&lt;version&gt;-setup.exe</code>), <code>size</code>, <code>sha256</code>, <code>signature</code> (Ed25519, base64, over the installer's bytes), <code>changes</code> (the last versions' lines, newest first, at most 20) and <code>publishedAt</code>. The app builds the download address from the version (<code>…/releases/download/v&lt;version&gt;/&lt;installer&gt;</code>) and accepts no other address.</li>
+  <li><strong>The changelog:</strong> <code>CHANGELOG.md</code> stays the single source, rather than the tip's <code>changelog.json</code>. It is already what the release notes come from, and it reads well on GitHub. The signing script turns a version's section into the feed's <code>changes</code>. The app builds the file in (<code>include_str!</code>) for What's new, so it doesn't need the network for that.</li>
+  <li><strong>The signing key:</strong> made once with <code>node scripts/sign-update.mjs --new-key</code>, kept in <code>~/Secrets/quickswitch-updates/signing-key.pem</code> with a copy in the password manager. Its public key goes into a <code>PUBLIC_KEY</code> constant in the app, with a test that it decodes to 32 bytes.</li>
+  <li><strong>The signing script:</strong> <code>scripts/sign-update.mjs</code>, shaped like NT Media Studio's (<code>~/projects/nt-media-studio/scripts/sign-update.mjs</code>), and run on this PC (open choice 4). It downloads the draft release's setup with <code>gh</code>, signs it, checks the new signature, writes <code>latest.json</code>, uploads it to the release, and then publishes the draft. That order is the tip's &ldquo;installer first, feed last&rdquo;.</li>
+  <li><strong>The release workflow:</strong> creates the release as a <strong>draft</strong> (<code>draft: true</code>). A draft doesn't count as the latest release, so neither the README's download links nor installed copies see it until it's signed and published. A test in <code>cargo test</code> checks that <code>CHANGELOG.md</code> has a section for the version in <code>Cargo.toml</code> (the workflow checks it too, but only at release time).</li>
+  <li><strong>Checking:</strong> a minute after start, then every 6 hours, and on Check now. In a background thread like the tab worker's, so the popup is never held up. HTTP through <code>ureq</code> with Windows' own TLS (<code>native-tls</code>), checks with <code>sha2</code> and <code>ed25519-dalek</code>, and the feed parsed with <code>serde_json</code>. Versions are compared as numbers (0.4.10 is newer than 0.4.9). A failed check is logged and shown in the Updates tab in plain words, never as a pop-up.</li>
+  <li><strong>Downloading:</strong> a newer version downloads into <code>%LOCALAPPDATA%\QuickSwitch\updates\</code>. Its size, then its SHA-256, then its signature are checked against the feed and the built-in key. Any mismatch deletes the file and the Updates tab says why (&ldquo;The update's signature doesn't match, so it wasn't installed.&rdquo;). Older downloads are deleted.</li>
+  <li><strong>Installing:</strong> only by a copy installed by the installer: its folder matches the <code>InstallLocation</code> in the installer's uninstall entry under <code>HKCU</code>. A copy run from <code>target\</code> checks and reports but never installs. When QuickSwitch has been closed (popup hidden) for 10 minutes, or on Install now, it saves its config, then starts the setup detached with no input or output of its own (<code>DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP</code>, null stdin, stdout and stderr: the tip's known &ldquo;handle is invalid&rdquo; failure), with <code>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /relaunch=1</code>, and exits. The setup installs over the old version, so settings and remembered folders stay.</li>
+  <li><strong>The installer:</strong> a second <code>[Run]</code> entry starts <code>QuickSwitch.exe --background</code> after a silent install when <code>/relaunch=1</code> was given (a <code>Check:</code> function reading <code>{param:relaunch}</code>). The README on the finish page is no longer ticked by default.</li>
+  <li><strong>Portable copies</strong> (the ZIP) are never replaced. The Updates tab says a new version is out, with a button that opens its release page.</li>
+  <li><strong>What's new:</strong> <code>config.toml</code> gets <code>last_run_version</code>. When it is lower than the running version, the first time the popup opens it shows What's new: the <code>CHANGELOG.md</code> lines of every version since, in plain text (no Markdown marks). Enter or Esc goes on to the search box. Not shown on a first install (no config yet) or after a downgrade. After the 0.4.4 update, a missing <code>last_run_version</code> with an existing config counts as 0.4.4. When T1's tip is due on the same open, it comes after What's new.</li>
+  <li><strong>The Updates tab</strong> in Settings, after Web search: the version running, when it last checked, the state (up to date, downloading, ready to install, or what went wrong), <strong>Check now</strong>, <strong>Install now</strong> (when one is ready), and two checkboxes: <strong>Check for updates</strong> and <strong>Install updates when QuickSwitch isn't in use</strong>, both on by default (<code>update_check</code>, <code>update_auto_install</code> in <code>config.toml</code>). Ctrl+Tab cycles through four tabs.</li>
+  <li><strong>The tray menu:</strong> when an update is ready, an <strong>Install update &lt;version&gt;</strong> item appears above Exit.</li>
+  <li><strong>Docs:</strong> README and <code>packaging/README.txt</code>: how updates work, the Updates tab, and that portable copies update by hand. A CHANGELOG entry for the version that brings it.</li>
+  <li><strong>Not chosen:</strong>
+    <ul>
+      <li><em>Reading GitHub's releases API instead of a <code>latest.json</code> asset.</em> The API has no signature, so the app would trust anything published to the repository. It is also rate-limited (60 calls an hour per address without a token).</li>
+      <li><em>Signing in GitHub Actions</em> (open choice 4). No hand step, but the key would sit next to the code it protects.</li>
+      <li><em>Authenticode code signing instead of our own signature.</em> It costs a certificate every year and doesn't decide which version is newest. It could come later, as well as the signature, to quiet SmartScreen.</li>
+      <li><em><code>reqwest</code>, or <code>ureq</code> with <code>rustls</code>.</em> Bigger binary. Windows' own TLS (schannel) is enough here.</li>
+      <li><em>Raw WinHTTP through the <code>windows</code> crate.</em> No new crate, but much more code to write and get right for redirects (GitHub's download links redirect to its file host) and errors.</li>
+      <li><em>Replacing the exe in place (self-replace) without the installer.</em> It would skip the Start menu entry and the uninstall entry's version, which the installer keeps right.</li>
+    </ul>
+  </li>
+  <li><strong>Tests:</strong>
+    <ul>
+      <li>Feed parsing: a good <code>latest.json</code>; missing fields; an installer name with a path in it is refused.</li>
+      <li>Version compare: 0.4.10 &gt; 0.4.9; 0.5.0 &gt; 0.4.99; the same version isn't newer; a lower one is never offered.</li>
+      <li>Checks: a file and feed made in the test with a test key pass; a changed byte fails the SHA-256; a wrong size fails before hashing; a signature from another key fails; nothing is kept after a failure.</li>
+      <li><code>PUBLIC_KEY</code> decodes to 32 bytes.</li>
+      <li><code>CHANGELOG.md</code> has a section for the <code>Cargo.toml</code> version, and the parser turns sections into plain lines (bold and links removed).</li>
+      <li>What's new: lines of every version after <code>last_run_version</code> up to the running one; none on a first install; none after a downgrade; a config without the field counts as 0.4.4.</li>
+      <li>Installed-copy check: the exe folder equal to <code>InstallLocation</code> (case and trailing slash ignored) is installed; <code>target\release</code> and a portable folder aren't.</li>
+      <li>Config round trip keeps the new fields; a 0.4.4 config loads with both update settings on.</li>
+      <li>The signing script: Node's own test runner for the changes extraction and <code>latest.json</code> (as NT Media Studio's).</li>
+      <li>Not tested by the agent: a real download from GitHub, the silent install and the restart (operator, see First use).</li>
+    </ul>
+  </li>
+</ul>
+<p><strong>Size.</strong> About 40&ndash;50 minutes of agent time. That is more than the tweaks guideline's hour-or-less rule of thumb in practice, because it adds a module, a settings tab, a script and a workflow change. It could be its own plan if you'd rather. Waiting on you: making the key (one command, then the password manager copy), the first release signed with it, and the update test below.</p>
+<p><strong>First use.</strong> It needs two releases with T2, since an update needs something newer to find. (1) Install the first T2 version by hand over 0.4.4: What's new shows once on the first open. (2) Publish the next version (tag, then the signing command). (3) On the PC, Settings &rarr; Updates &rarr; Check now finds it, and Install now restarts QuickSwitch on the new version with What's new. Or leave the popup closed for 10 minutes and check the version in the Updates tab.</p>
+
+<h3 id="t2-release">3.1 Publishing a release</h3>
+<p>Dev first. Steps 1&ndash;3 are the agent's on this PC; steps 4&ndash;6 are yours.</p>
+<ol>
+  <li><strong>Bump the version.</strong> <code>Cargo.toml</code> and a <code>CHANGELOG.md</code> section for it (the test fails without one).</li>
+  <li><strong>Run the checks.</strong> The tests that cover the change.</li>
+  <li><strong>Build and test the upgrade locally.</strong> <code>scripts/package.ps1</code>, then install it over the previous version.</li>
+  <li><strong>Push the tag.</strong> <code>v&lt;version&gt;</code>. GitHub Actions builds the release as a draft.</li>
+  <li><strong>Sign and publish.</strong> <code>node scripts/sign-update.mjs --release v&lt;version&gt;</code>: downloads the draft's setup, signs it, uploads <code>latest.json</code>, publishes the release.</li>
+  <li><strong>Check the feed.</strong> The feed address shows the new version, and Check now in an installed copy finds it.</li>
+</ol>
+
+<h3 id="t2-demo">3.2 The Updates tab and What's new</h3>
+<p>The Updates tab while a downloaded update waits, installing it, and the first open on the new version.</p>
+<figure class="demo" data-flow="updates">
+  <div class="desk">
+    <div class="scr" data-s="up-check" data-updates="check"></div>
+    <div class="scr" data-s="up-ready" data-updates="ready"></div>
+    <div class="scr" data-s="up-installing">
+      <div class="press" style="cursor:default"><span class="weak">QuickSwitch closes, installs 0.4.6 over itself and starts again in the notification area.</span><p>A few seconds; settings and remembered folders stay.</p></div>
+    </div>
+    <div class="scr" data-s="whatsnew">
+      <div class="qs">
+        <div style="display:flex;gap:10px;align-items:center"><span class="pill">WHAT'S NEW</span><span style="font-size:19px">QuickSwitch 0.4.6</span></div>
+        <div style="margin-top:14px;font-size:14px;line-height:1.5">
+          <div class="faint small">0.4.6</div>
+          <div>&bull; QuickSwitch now updates itself. See Settings &rarr; Updates.</div>
+          <div>&bull; An efficiency tip suggests Ctrl+Shift+Q, which one hand can press.</div>
+          <div class="faint small" style="margin-top:10px">0.4.5</div>
+          <div>&bull; Browser tabs from a second Edge profile now show up.</div>
+        </div>
+        <div class="foot"><span class="faint small grow">Enter or Esc continue</span><button class="btn primary" data-go="palette">Continue</button></div>
+      </div>
+    </div>
+    <div class="scr" data-s="palette" data-palette=""></div>
+    <div class="taskbar"><span class="tray-qs" title="QuickSwitch"></span><span>12:40</span></div>
+  </div>
+</figure>
+<p>The lines in the mockup are examples; the real ones come from <code>CHANGELOG.md</code>.</p>
+</main>
+</div>
+<script>
+/* light mode toggle */
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById('docTheme');
+  btn.addEventListener('click', () => {
+    const toLight = root.dataset.theme !== 'light';
+    if (toLight) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    btn.textContent = toLight ? 'Dark mode' : 'Light mode';
+  });
+})();
+
+/* table of contents: mark the section being read */
+(function () {
+  const links = Array.from(document.querySelectorAll('nav.doc-toc a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const a = byId.get(e.target.id); if (!a) return;
+      links.forEach((l) => l.classList.toggle('is-current', l === a));
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+})();
+
+/* mock screens shared by the demos */
+(function () {
+  const rows = `
+    <div class="row sel"><span class="t">quickswitch &ndash; Visual Studio Code</span><span class="sub">Code.exe</span><span class="badge b-win">Window</span></div>
+    <div class="row"><span class="t">Downloads</span><span class="sub">File Explorer</span><span class="badge b-tab">Tab</span></div>
+    <div class="row"><span class="t">Inbox &ndash; Outlook</span><span class="sub">olk.exe</span><span class="badge b-win">Window</span></div>
+    <div class="row"><span class="t">~/Projects</span><span class="sub">C:\\Users\\you\\Projects</span><span class="badge b-fol">Folder</span></div>`;
+  const banner = `
+    <div class="banner"><span class="pill">EFFICIENCY TIP</span>
+      <span class="grow"><span class="kc go" style="padding:1px 6px;font-size:12px">Ctrl+Shift+Q</span> opens QuickSwitch with one hand.</span>
+      <button class="btn" style="font-size:13px;padding:3px 9px" data-go="kept">Not now</button>
+      <button class="btn primary" style="font-size:13px;padding:3px 9px" data-go="switched">Switch</button></div>`;
+  document.querySelectorAll('[data-palette]').forEach((el) => {
+    const msg = el.dataset.palette;
+    el.innerHTML = `<div class="qs"><div class="search">Search windows and tabs, or type ~/folder</div>
+      ${el.dataset.banner ? banner : ''}${rows}
+      <div class="statusline"><span class="faint">4 results</span>${msg ? `<span class="weak">${msg}</span>` : ''}</div></div>`;
+  });
+  const settings = (filled) => `<div class="qs">
+      <div class="tabs"><span class="h">Settings</span><span>General</span><span class="on">Shortcut</span><span>Web search</span></div>
+      <div class="weak">Opens QuickSwitch from anywhere. Current: Ctrl+Win+K</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:18px">
+        <span class="dd">Ctrl</span><span class="weak">+</span><span class="dd">${filled ? 'Shift' : 'Win'}</span><span class="weak">+</span>
+        <span class="dd">(none)</span><span class="weak">+</span><span class="dd">${filled ? 'Q' : 'K'}</span></div>
+      ${filled ? '' : `<div class="note"><span class="pill">EFFICIENCY TIP</span><span class="grow">Ctrl+Shift+Q opens QuickSwitch with one hand.</span>
+        <button class="btn" style="font-size:13px;padding:3px 9px" data-go="filled">Use Ctrl+Shift+Q</button></div>`}
+      <div style="margin-top:14px" class="${filled ? '' : 'weak'}">${filled ? 'New shortcut: Ctrl+Shift+Q' : 'This is the current shortcut.'}</div>
+      <div class="foot"><span class="faint small grow">Enter save &nbsp; Esc cancel</span>
+        <button class="btn">Cancel</button><button class="btn" data-go="${filled ? 'saved' : ''}">Save</button></div></div>`;
+  document.querySelectorAll('[data-settings]').forEach((el) => { el.innerHTML = settings(el.dataset.settings === 'filled'); });
+  const updates = (ready) => `<div class="qs">
+      <div class="tabs"><span class="h">Settings</span><span>General</span><span>Shortcut</span><span>Web search</span><span class="on">Updates</span></div>
+      <div>QuickSwitch 0.4.5 <span class="faint small">&middot; last checked ${ready ? 'just now' : 'today at 06:40'}</span></div>
+      <div style="margin-top:10px" class="${ready ? '' : 'weak'}">${ready
+        ? '<span style="color:#a5b4fc">0.4.6 is downloaded and checked.</span> It installs when QuickSwitch has been closed for 10 minutes, or now.'
+        : 'Up to date.'}</div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn" data-go="up-ready">Check now</button>
+        ${ready ? '<button class="btn primary" data-go="up-installing">Install now</button>' : ''}</div>
+      <div style="margin-top:16px;display:flex;flex-direction:column;gap:4px;font-size:14px">
+        <span><span class="kc" style="min-width:0;padding:0 4px;font-size:11px">&#10003;</span> Check for updates</span>
+        <span><span class="kc" style="min-width:0;padding:0 4px;font-size:11px">&#10003;</span> Install updates when QuickSwitch isn't in use</span></div>
+      <div class="foot"><span class="faint small grow">Enter save &nbsp; Esc cancel &nbsp; Ctrl+Tab next tab</span>
+        <button class="btn">Cancel</button><button class="btn">Save</button></div></div>`;
+  document.querySelectorAll('[data-updates]').forEach((el) => { el.innerHTML = updates(el.dataset.updates === 'ready'); });
+})();
+
+/* demo engine: steps, Back, Show me, Play all, Start again, narration */
+(function () {
+  const FLOWS = {
+    tip: [
+      { s: 'idle', name: 'First press', say: 'QuickSwitch was just installed or updated and waits in the notification area. The user presses Ctrl+Win+K (or clicks the tray icon) for the first time.' },
+      { s: 'tip', name: 'The tip', click: '[data-go="tip"]', say: 'In place of the search box, the efficiency tip shows. It shows only this once, and only while the shortcut is still the default.' },
+      { s: 'switched', name: 'Switch', click: '[data-go="switched"]', say: 'Switch (or Enter): Ctrl+Shift+Q works at once, is saved, and the search box opens with a confirmation. Ctrl+Win+K is released.' },
+      { s: 'kept', name: 'Or keep', from: 'tip', click: '[data-go="kept"]', say: 'Back on the tip, Keep (or Esc): nothing changes, the search box opens, and the tip does not come back. The note in Settings still offers it.' },
+    ],
+    settings: [
+      { s: 'set', name: 'The note', say: 'Tray menu, Settings, Shortcut tab, with Ctrl+Win+K in use. The note sits under the dropdowns.' },
+      { s: 'filled', name: 'Use it', click: '[data-go="filled"]', say: '"Use Ctrl+Shift+Q" fills in the dropdowns. The note goes, and the tab says New shortcut: Ctrl+Shift+Q.' },
+      { s: 'saved', name: 'Save', click: '[data-go="saved"]', say: 'Save (or Enter) switches, closes Settings and shows the search box with the confirmation, as saving a shortcut does today.' },
+    ],
+    updates: [
+      { s: 'up-check', name: 'Up to date', say: 'Tray menu, Settings, Updates tab. QuickSwitch checks a minute after it starts and every 6 hours; Check now checks at once.' },
+      { s: 'up-ready', name: 'Ready', click: '[data-go="up-ready"]', say: 'A newer version was found, downloaded, and its size, checksum and signature checked. The tray menu also shows Install update 0.4.6.' },
+      { s: 'up-installing', name: 'Install', click: '[data-go="up-installing"]', say: 'Install now (or 10 minutes with QuickSwitch closed): it starts the setup silently and exits; the setup installs over it and starts it again.' },
+      { s: 'whatsnew', name: "What's new", say: "The first time the popup opens on the new version, What's new lists the changes since the version that ran before. Once only." },
+      { s: 'palette', name: 'Search', click: '[data-go="palette"]', say: 'Enter or Esc goes on to the search box. If the efficiency tip from T1 is due, it shows before the search box.' },
+    ],
+  };
+
+  document.querySelectorAll('figure.demo').forEach((fig) => {
+    const flow = FLOWS[fig.dataset.flow];
+    const desk = fig.querySelector('.desk');
+    const bar = document.createElement('div'); bar.className = 'demo-bar';
+    const stepBtns = flow.map((st, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = `${k + 1}. ${st.name}`;
+      b.addEventListener('click', () => { stop(); go(k); }); return b;
+    });
+    const mk = (label) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; return b; };
+    const sep = () => Object.assign(document.createElement('span'), { className: 'sep' });
+    const back = mk('Back'), show = mk('Show me'), play = mk('Play all'), reset = mk('Start again');
+    const say = Object.assign(document.createElement('p'), { className: 'demo-say', title: 'Click to keep open' });
+    bar.append(...stepBtns, sep(), back, show, play, reset, say);
+    fig.prepend(bar);
+
+    let i = 0, timer = null, sayTimer = null, pinned = false, busy = false;
+    const setState = (s) => desk.querySelectorAll('.scr').forEach((el) => { el.hidden = el.dataset.s !== s; });
+    const openSay = () => {
+      say.classList.add('open'); clearTimeout(sayTimer);
+      sayTimer = setTimeout(() => { if (!pinned) say.classList.remove('open'); }, 4000);
+    };
+    function go(k) {
+      i = k; busy = false;
+      desk.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
+      setState(flow[k].s);
+      stepBtns.forEach((b, n) => (n === k ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
+      back.disabled = k === 0; show.disabled = k === flow.length - 1;
+      say.textContent = `${k + 1}. ${flow[k].say}`; openSay();
+    }
+    function showMe() {
+      if (busy || i >= flow.length - 1) return false;
+      const t = flow[i + 1]; busy = true;
+      if (t.from) setState(t.from);
+      const scr = [...desk.querySelectorAll('.scr')].find((el) => !el.hidden);
+      const el = t.click && scr && scr.querySelector(t.click);
+      if (el) { el.classList.add('hl'); setTimeout(() => go(i + 1), 1000); } else go(i + 1);
+      return true;
+    }
+    function stop() { clearInterval(timer); timer = null; play.textContent = 'Play all'; }
+    back.addEventListener('click', () => {
+      stop();
+      const from = flow[i].from;
+      go(from ? flow.findIndex((st) => st.s === from) : Math.max(0, i - 1));
+    });
+    show.addEventListener('click', () => { stop(); showMe(); });
+    reset.addEventListener('click', () => { stop(); go(0); });
+    play.addEventListener('click', () => {
+      if (timer) { stop(); return; }
+      if (i === flow.length - 1) go(0);
+      play.textContent = 'Pause';
+      timer = setInterval(() => { if (!showMe() && !busy) stop(); }, 2600);
+    });
+    say.addEventListener('click', () => {
+      pinned = !pinned;
+      if (pinned) { clearTimeout(sayTimer); say.classList.add('open'); } else say.classList.remove('open');
+    });
+    desk.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-go]');
+      if (!g || !g.dataset.go) return;
+      const k = flow.findIndex((st) => st.s === g.dataset.go);
+      if (k >= 0) { stop(); go(k); }
+    });
+    go(0);
+  });
+})();
+</script>
+</body>
+</html>

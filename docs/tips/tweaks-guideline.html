@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project tweaks guideline</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #12161c; --fg: #e3e8ef; --muted: #9aa5b4; --line: #2a323d; --soft: #1a2029; --accent: #7aa2ff;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #1c2430; --muted: #5b6675; --line: #dfe4ea; --soft: #f4f6f9; --accent: #1d4ed8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+
+.doc-top { max-width: 1400px; margin: 0 auto; padding: 14px 20px 0; display: flex; justify-content: flex-end; }
+#docTheme { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); cursor: pointer; }
+#docTheme:hover { color: var(--fg); }
+
+.doc-layout { --toc-w: 220px; --toc-gap: 44px; max-width: 1400px; margin: 0 auto; padding: 14px 20px 120px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: var(--toc-gap); }
+nav.doc-toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 14px; }
+nav.doc-toc p { font-weight: 600; margin: 0 0 10px; }
+nav.doc-toc a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); }
+nav.doc-toc a:hover { color: var(--fg); }
+nav.doc-toc a.is-current { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+@media (max-width: 900px) {
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  nav.doc-toc { position: static; max-height: none; }
+}
+
+main { min-width: 0; }
+main > * { max-width: 780px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 22px; margin: 44px 0 10px; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 24px 0 6px; }
+ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+a { color: var(--accent); }
+code { font: 14px/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--soft); padding: 10px 12px; border-radius: 6px; font: 13.5px/1.5 Consolas, "Cascadia Mono", ui-monospace, monospace; overflow-x: auto; margin: 10px 0 14px; }
+pre code { background: none; padding: 0; font: inherit; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 14px; font-size: 15px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="doc-top"><button type="button" id="docTheme">Light mode</button></div>
+<div class="doc-layout">
+<nav class="doc-toc" aria-label="Contents">
+  <p>Contents</p>
+  <a href="#summary">1. Summary</a>
+  <a href="#what">2. What counts as a tweak</a>
+  <a href="#doc">3. The tweaks document</a>
+  <a href="#add">4. Adding a tweak</a>
+  <a href="#item">5. How a tweak is written</a>
+  <a href="#build">6. Building the tweaks</a>
+  <a href="#example">7. Example</a>
+</nav>
+<main>
+<h1>Project tweaks guideline</h1>
+
+<h2 id="summary">1. Summary</h2>
+<ul>
+  <li>A tweak is a small change found while using a project: wording, a default, a check, a small fix. Tweaks are collected in a <strong>tweaks document</strong>, a plan in <code>docs/plans/</code>, and built together later.</li>
+  <li>Each tweak gets a number, <strong>T1, T2, &hellip;</strong>, counted across the whole project and never reused. Each tweaks document is numbered too: <strong>Tweaks (1)</strong>, <strong>Tweaks (2)</strong>, &hellip;</li>
+  <li>&ldquo;Add it to the tweaks&rdquo; means <strong>write it down, not build it</strong>. The tweak is recorded as proposed, and the code doesn't change until the user asks for the tweaks to be built.</li>
+  <li>New tweaks go into the <strong>open</strong> tweaks document, the one in <code>docs/plans/</code> that isn't built yet. If there's none, start the next one.</li>
+  <li>Once built, the document moves to <code>docs/plans/implemented/</code> with an implementation log, and the next tweak starts a new document.</li>
+  <li>Plan folders, filenames and formatting follow the <a href="documentation-management.html">documentation management</a> and <a href="html-documentation-guideline.html">HTML documentation</a> guidelines. Tweaks documents are files in the repository, never published anywhere else.</li>
+</ul>
+
+<h2 id="what">2. What counts as a tweak</h2>
+<ul>
+  <li><strong>Small.</strong> A wording change, a default, a missing check, a small fix or a small behaviour change. About an hour of agent work or less.</li>
+  <li><strong>Clear.</strong> What's wrong and what should change can be said in a few lines, even if the cause still needs confirming.</li>
+  <li><strong>Not a design.</strong> Anything that needs its own choices, screens or migrations gets its own plan instead. A tweak can point at that plan (&ldquo;see plan 2026-11-25 n3&rdquo;).</li>
+  <li><strong>Needed in another project?</strong> If the fix belongs in another project (DevDock, a shared library), the tweak goes in that project's tweaks document, and this project's plan names it.</li>
+</ul>
+
+<h2 id="doc">3. The tweaks document</h2>
+<h3>3.1 Where it lives and what it's called</h3>
+<ul>
+  <li>An open tweaks document is in <code>docs/plans/</code>. Built ones are in <code>docs/plans/implemented/</code>, and their logs are in <code>docs/plans/implementation-logs/</code>.</li>
+  <li>Its filename is a normal plan name: <code>&lt;yyyy-mm-dd&gt;-n&lt;index&gt;-tweaks.html</code>, dated the day it was started (documentation management, &sect;3). Its log is <code>&lt;same name&gt;-log.html</code>.</li>
+  <li>Its title is <strong>Tweaks (<em>k</em>)</strong>, where <em>k</em> counts the project's tweaks documents from 1. The log's title is <strong>Log: tweaks (<em>k</em>)</strong>.</li>
+</ul>
+<h3>3.2 Finding the open one</h3>
+<ol>
+  <li><strong>Look in the plan folders.</strong> Search <code>docs/plans/</code> and its subfolders for filenames that end in <code>-tweaks.html</code>. Older projects may use other names (<code>tweaks-1.html</code>, <code>small-tweaks-compilation</code>), so also search for &ldquo;tweak&rdquo; in the filenames.</li>
+  <li><strong>Take the open one.</strong> The open tweaks document is the one directly in <code>docs/plans/</code> whose status isn't &ldquo;built&rdquo;. Add to it.</li>
+  <li><strong>Start one if needed.</strong> If every tweaks document is built, or there's none, start the next Tweaks (<em>k</em>). Take the next T number after the highest one in any earlier document.</li>
+</ol>
+<p>Look only in the project. A tweaks document is never a published page, a Claude artifact or a cloud document.</p>
+<h3>3.3 What's in it</h3>
+<ul>
+  <li><strong>The status line</strong> under the title: <code>Plan &lt;date&gt; n&lt;index&gt; &middot; status: proposed, not started &middot; follows T&lt;n&gt; (tweaks (k&minus;1), built in &lt;version or date&gt;)</code>, linking the previous document. The first document says &ldquo;the first tweaks list for the project&rdquo; instead.</li>
+  <li><strong>1. Summary.</strong> One bullet per tweak: its number and what changes, in a sentence or two. The last bullet ends &ldquo;The next tweak is T<em>n</em>.&rdquo;</li>
+  <li><strong>One section per tweak</strong>, headed with its number and a name that says what will be true afterwards: <strong>2. T98 .deploy.env is the workflow's file, not a site file with a mode</strong>.</li>
+  <li>The table of contents lists every tweak section.</li>
+</ul>
+
+<h2 id="add">4. Adding a tweak</h2>
+<ol>
+  <li><strong>Find the open document</strong> (&sect;3.2), or start the next one.</li>
+  <li><strong>Read the code for the cause.</strong> Find where the behaviour comes from and name the files and lines. Don't run the app to reproduce it (documentation management, &sect;5).</li>
+  <li><strong>Write the tweak</strong> at the end, with the next T number (&sect;5).</li>
+  <li><strong>Update the summary.</strong> Add its bullet and move &ldquo;The next tweak is T<em>n</em>&rdquo; on.</li>
+  <li><strong>Stop there.</strong> Don't change the code. Tell the user the tweak's number, the cause (or what still needs confirming) and the change proposed.</li>
+</ol>
+<p>Ask the user only for what decides the change, such as a fact only they can see (&ldquo;does it also fail in a normal browser tab?&rdquo;). Write the tweak first, with the open question in it.</p>
+
+<h2 id="item">5. How a tweak is written</h2>
+<p>Each tweak section has these parts, in this order, each starting with its name in bold.</p>
+<table>
+  <tr><th>Part</th><th>What it says</th></tr>
+  <tr><td><strong>Found</strong></td><td>When, by whom and how: the date, what was being done, what was seen. Quote error messages exactly.</td></tr>
+  <tr><td><strong>Cause</strong></td><td>Why it happens, with files and line numbers. If reading the code doesn't settle it, say <strong>Cause: not confirmed yet</strong>, then what the code shows and the most likely cause.</td></tr>
+  <tr><td><strong>Change</strong></td><td>A bullet per part of the change, each starting with what it touches (<strong>The check:</strong>, <strong>The layout:</strong>). When the cause isn't confirmed, the first bullet is <strong>Step 1, confirm</strong>. Then <strong>Not chosen</strong> (alternatives and why not) and <strong>Tests</strong> (each case and its expected result).</td></tr>
+  <tr><td><strong>Size</strong> (optional)</td><td>Agent time in minutes, with anything that waits on the user (a live check, a deploy) named separately.</td></tr>
+  <tr><td><strong>First use</strong></td><td>Where the user will first see it work, so they know what to check.</td></tr>
+</table>
+<p>Write for the user, who reads it before saying &ldquo;build&rdquo;. Use plain words and short sentences. Say what changes for them first, and the mechanism after.</p>
+
+<h2 id="build">6. Building the tweaks</h2>
+<p>The tweaks are built when the user asks, usually all the open ones together.</p>
+<ol>
+  <li><strong>Build each tweak</strong> as written, with its tests. Where the code makes the plan wrong, do what is right and record the difference.</li>
+  <li><strong>Write the log</strong> in <code>docs/plans/implementation-logs/&lt;name&gt;-log.html</code>. It has a summary (what was built, in which version, the checks that passed, &ldquo;The next tweak is T<em>n</em>&rdquo;), then for each tweak <strong>Where to find it</strong> and <strong>What to test</strong>, then <strong>Where it differs from the plan</strong> and <strong>Needs live testing first</strong>.</li>
+  <li><strong>Mark the document built.</strong> Set its status to &ldquo;built in &lt;version&gt; (log)&rdquo;, linking the log, and move it to <code>docs/plans/implemented/</code> without renaming it.</li>
+  <li><strong>Carry over what's left.</strong> A tweak that wasn't built moves to the next tweaks document with its number unchanged.</li>
+</ol>
+
+<h2 id="example">7. Example</h2>
+<p>A tweak as it sits in its document:</p>
+<pre><code>&lt;h2 id="t1"&gt;2. T1 The mouse's back and forward buttons move through the app&lt;/h2&gt;
+&lt;p&gt;&lt;strong&gt;Found&lt;/strong&gt; on 25 November 2026 by the operator: pressing the
+mouse's back or forward button doesn't move between screens.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Cause: not confirmed yet.&lt;/strong&gt; The app keeps real browser history
+(router.tsx) and nothing intercepts the side buttons. Most likely: the installed
+app's own window doesn't pass them on (display: standalone, vite.config.mts).&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Change.&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Step 1, confirm.&lt;/strong&gt; Try the buttons in the installed window and in a tab.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Step 2, the handler&lt;/strong&gt; (installed window only). Buttons 3 and 4 call
+    history.back() and history.forward().&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Not chosen:&lt;/strong&gt; navigate(-1), which falls back to Home with no history.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Tests:&lt;/strong&gt; button 3 goes back once, button 4 forward once, others nothing.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;First use.&lt;/strong&gt; The installed app on the operator's PC.&lt;/p&gt;</code></pre>
+</main>
+</div>
+<script>
+/* light mode toggle */
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById('docTheme');
+  btn.addEventListener('click', () => {
+    const toLight = root.dataset.theme !== 'light';
+    if (toLight) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    btn.textContent = toLight ? 'Dark mode' : 'Light mode';
+  });
+})();
+
+/* table of contents: mark the section being read */
+(function () {
+  const links = Array.from(document.querySelectorAll('nav.doc-toc a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const a = byId.get(e.target.id); if (!a) return;
+      links.forEach((l) => l.classList.toggle('is-current', l === a));
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+})();
+</script>
+</body>
+</html>

@@ -63,6 +63,7 @@ th { color: var(--muted); font-weight: 600; }
   <a href="#plans">8. Building from a plan</a>
   <a href="#examples">9. Examples</a>
   <a href="#check">10. Checking an app</a>
+  <a href="#case-studies">11. Case studies and other pages about the work</a>
 </nav>
 <main>
 <h1>Internal names guideline</h1>
@@ -170,6 +171,16 @@ th { color: var(--muted); font-weight: 600; }
   <li><b>Read the new screens.</b> Before a release, read each new or changed screen as someone who has never seen the code or the plans. Anything they wouldn't understand is either renamed or moved under Technical details.</li>
   <li><b>Test the labels.</b> Specs assert the label on screen (&ldquo;Points per item sold&rdquo;), not the raw key, so a regression fails a test.</li>
 </ol>
+
+<h2 id="case-studies">11. Case studies and other pages about the work</h2>
+<p>A case study, product page, blog post or video about a project is written for clients and visitors, so the same rule applies, even though the subject is the engineering. It covers the page text, captions, alt text, and everything visible inside its screenshots, diagrams and videos.</p>
+<ul>
+  <li><strong>Never shown:</strong> repository folders and file paths (<code>demos/quickswitch/kai/</code>, <code>~/projects/…</code>, <code>src/ui/styles.rs</code>), file and script names, command lines from the build, plan, tweak and section numbers, run IDs, and this machine's or the servers' paths.</li>
+  <li><strong>Fine:</strong> the names of public technologies and tools (Rust, Caddy, restic, ffmpeg), a product's own commands and syntax that its users type (QuickSwitch's <code>br:</code>), and made-up example data inside an app's screens (<code>harbor.example.net</code>).</li>
+  <li><strong>Say what it is instead:</strong> not &ldquo;the drawings in <code>demos/quickswitch/kai/</code>&rdquo; but &ldquo;the real drawings, traced from an expression sheet&rdquo;; not a terminal line with <code>--out ../out/story.mp4</code> but &ldquo;done: Kai's story, 1:27&rdquo;.</li>
+  <li><strong>In the plan for a case study,</strong> the drafts, the mock-ups of the page and of each screenshot, and the captions that describe them follow this section. Source notes for the writer (&ldquo;Sources: plan 2026-11-15 n13, tweak T46&rdquo;) are allowed there, marked as sources, and never copied to the page. The rest of the plan (capture steps, harness, file lists) may cite anything.</li>
+  <li><strong>Before publishing,</strong> read the page and every image as a visitor, and search the entry's text for <code>/</code>-separated paths, file extensions and <code>T</code>/plan numbers.</li>
+</ul>
 </main>
 </div>
 <script>

@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop and mobile releases</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #12161c; --fg: #e3e8ef; --muted: #9aa5b4; --line: #2a323d; --soft: #1a2029; --accent: #7aa2ff;
+  --note: #1b2433; --note-line: #2f4a7a; --warn: #2d2117; --warn-line: #8a5a1f; --good: #16261d; --good-line: #2f6b45;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #1c2430; --muted: #5b6675; --line: #dfe4ea; --soft: #f4f6f9; --accent: #1d4ed8;
+  --note: #eef3fd; --note-line: #b8cbf2; --warn: #fdf4e7; --warn-line: #e8c48f; --good: #ecf7f0; --good-line: #a9d8b9;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+
+.doc-top { max-width: 1400px; margin: 0 auto; padding: 14px 20px 0; display: flex; justify-content: flex-end; }
+#docTheme { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); cursor: pointer; }
+#docTheme:hover { color: var(--fg); }
+
+.doc-layout { --toc-w: 220px; --toc-gap: 44px; max-width: 1400px; margin: 0 auto; padding: 14px 20px 120px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: var(--toc-gap); }
+nav.doc-toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 14px; }
+nav.doc-toc p { font-weight: 600; margin: 0 0 10px; }
+nav.doc-toc a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); }
+nav.doc-toc a:hover { color: var(--fg); }
+nav.doc-toc a.is-current { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+@media (max-width: 900px) {
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  nav.doc-toc { position: static; max-height: none; }
+}
+
+main { min-width: 0; }
+main > * { max-width: 780px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 22px; margin: 44px 0 10px; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 24px 0 6px; }
+ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+a { color: var(--accent); }
+code { font: 14px/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--soft); padding: 10px 12px; border-radius: 6px; font: 13.5px/1.5 Consolas, "Cascadia Mono", ui-monospace, monospace; overflow-x: auto; margin: 10px 0 14px; }
+pre code { background: none; padding: 0; font: inherit; }
+.status { color: var(--muted); font-size: 14.5px; margin-top: 0; }
+
+.note { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--note-line); border-radius: 8px; background: var(--note); }
+.note.warn { border-color: var(--warn-line); background: var(--warn); }
+.note.gate { border-color: var(--good-line); background: var(--good); }
+
+.doc-table { overflow: visible; }
+.doc-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.doc-table th, .doc-table td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.doc-table thead th { position: sticky; top: 0; z-index: 2; background: var(--soft); box-shadow: 0 1px 0 var(--line); }
+@media (max-width: 900px) { .doc-table { max-height: 80vh; overflow: auto; } }
+</style>
+</head>
+<body>
+<div class="doc-top"><button type="button" id="docTheme">Light mode</button></div>
+<div class="doc-layout">
+<nav class="doc-toc" aria-label="Contents">
+  <p>Contents</p>
+  <a href="#summary">1. Summary</a>
+  <a href="#trust">2. Trust comes from the signature</a>
+  <a href="#access">3. Who may download</a>
+  <a href="#feed">4. The feed and the changelog</a>
+  <a href="#install">5. Installing an update</a>
+  <a href="#windows">6. The Windows installer</a>
+  <a href="#android">7. The Android APK</a>
+  <a href="#versions">8. Version numbers</a>
+  <a href="#publish">9. Publishing a release</a>
+  <a href="#failures">10. Known failures</a>
+  <a href="#adopt">11. Adopting it in a project</a>
+</nav>
+<main>
+<h1>Desktop and mobile releases</h1>
+<p class="status">For every Tauri desktop app and Android app that installs and updates itself · created 2026-12-12 · from DevDock (<code>~/projects/DevDock/</code>, its PC and phone apps) and NT Media Studio (<code>~/projects/nt-media-studio/</code>) · Docker images for servers are in the <a href="deploy-build-guideline.html">deploy build guideline</a> · copies live in each project's <code>docs/tips/</code>; the source is <code>~/projects/skills/tips/</code></p>
+
+<h2 id="summary">1. Summary</h2>
+<ul>
+  <li><strong>Sign every release and check it before running it.</strong> The app holds a public key; it installs only a file whose size, SHA-256 and Ed25519 signature all match. That, not a hidden or password-protected feed, is what stops a changed file from being installed.</li>
+  <li><strong>Nothing secret ships inside the app.</strong> When downloads need access control, each device gets its own credential at setup, or enters a shared site password once, and keeps it in the system's credential store.</li>
+  <li><strong>One feed file, one changelog.</strong> <code>latest.json</code> (desktop) or <code>version.json</code> (phone) names the newest version and its checks. <code>changelog.json</code> at the repository root feeds the feed, the installer's What's new page and the app's What's new, shown once after an update.</li>
+  <li><strong>Updates keep the user's data.</strong> Only the installed copy updates, never in the middle of work, and the installer goes over the old version without uninstalling it.</li>
+  <li><strong>Keys are made once and kept.</strong> The update signing key and the Android keystore live in <code>~/Secrets/&lt;project-stub&gt;-…/</code> with an offline copy in the password manager. Losing either means every user reinstalls by hand.</li>
+  <li><strong>Publishing is the operator's step, through DevDock.</strong> The agent bumps the version, builds, signs and tests in dev; the operator tests the upgrade by hand and publishes.</li>
+</ul>
+
+<h2 id="trust">2. Trust comes from the signature</h2>
+<ul>
+  <li><strong>The rule.</strong> The build script signs the installer (or APK) with a private key that never leaves the building PC. The app has the matching public key built in. After downloading, it checks the file's size, then its SHA-256, then the signature, against the feed. Any mismatch deletes the file and says why in plain words; nothing runs.</li>
+  <li><strong>Why it is enough.</strong> Whoever changes the file on the server, or the feed itself, still can't produce a valid signature. So the feed can be public without risk to the people who install from it.</li>
+  <li><strong>Our own script, not Tauri's updater plugin.</strong> DevDock and NT Media Studio sign with a small Node script (<code>scripts/sign-update.mjs</code>, Ed25519 from <code>node:crypto</code>) and verify in Rust. The plugin wants an HTTP address and its own key format; our own lets DevDock read its feed over SSH, and lets each app choose when to install (§5). Use the same script shape in a new project.</li>
+  <li><strong>On Android</strong> the APK's own signature plays this part: Android installs an update only when it is signed with the same key as the installed app (§7). The phone still checks the size and SHA-256 from <code>version.json</code>, to catch a broken download.</li>
+</ul>
+<h3>2.1 The signing key</h3>
+<ol>
+  <li><strong>Make it once.</strong> <code>node scripts/sign-update.mjs --new-key</code> writes <code>~/Secrets/&lt;project-stub&gt;-updates/signing-key.pem</code> (owner only) and prints the public key. It refuses to replace a key that's already there.</li>
+  <li><strong>Build in the public key.</strong> Paste it into the app's <code>PUBLIC_KEY</code> constant. A test checks it decodes to 32 bytes.</li>
+  <li><strong>Back it up offline.</strong> Copy the key file's contents into the password manager. Never print it, commit it or send it anywhere else.</li>
+  <li><strong>Rotating it.</strong> While the old key still exists, ship one version, signed with the old key, that holds the new public key; sign the versions after it with the new key. If the old key is lost, every installed copy needs a version with the new key installed by hand.</li>
+</ol>
+
+<h2 id="access">3. Who may download</h2>
+<h3>3.1 A secret inside a shipped app is public</h3>
+<p>Anything built into the installer or APK (a password, an API key, a token) can be read out of it by anyone who has the file. Encrypting it doesn't help: the key to decrypt it ships in the same file. So the app never carries a shared secret for the download, and a site password is never a build setting.</p>
+<p>When downloads must be limited, the credential comes from outside the build: issued per device at setup, or typed once by the person, and kept in the system's credential store (Windows Credential Manager through the <code>keyring</code> crate, the Android Keystore, the macOS Keychain). Never in a settings file, the repository or a log.</p>
+<p>The password limits who can <em>download</em>. It adds nothing to what may be <em>installed</em>: that is still decided by the signature (§2).</p>
+
+<h3>3.2 The options</h3>
+<div class="doc-table"><table>
+  <thead><tr><th>Option</th><th>Who can download</th><th>What the app keeps</th><th>Taking access away</th><th>Fits</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Public feed, signed</strong></td><td>Anyone with the address</td><td>Nothing</td><td>Not needed</td><td>An app whose installer holds nothing private. The usual choice for released software.</td></tr>
+    <tr><td><strong>One site password, entered once per device</strong></td><td>Anyone who has the password</td><td>The password, in the credential store</td><td>Change the password; every device enters the new one</td><td>A private tool for a few people. NT Media Studio's release site (§3.3).</td></tr>
+    <tr><td><strong>A credential per device</strong></td><td>Devices that were set up</td><td>Its own user name and password, from a setup QR code</td><td>Remove that device's login; the others keep working</td><td>Devices you set up yourself. DevDock's phone app (§7.3).</td></tr>
+    <tr><td><strong>A private channel</strong></td><td>Machines that already hold access (an SSH key with a pinned host key)</td><td>The connection it already has</td><td>Remove the key from the server</td><td>An app that already talks to the server. DevDock on the PC reads <code>~/.devdock-updates/</code> over its SSH connection: no site, no edge entry, nothing public.</td></tr>
+    <tr><td><strong>Accounts or licences</strong> (later)</td><td>Signed-in users with a valid licence</td><td>A sign-in token</td><td>Per account</td><td>Paid apps sold to the public. Not built yet anywhere; it needs its own plan.</td></tr>
+  </tbody>
+</table></div>
+
+<h3>3.3 A site password per device</h3>
+<p>The simple middle ground, as NT Media Studio does it:</p>
+<ul>
+  <li><strong>The site.</strong> A DevDock static site environment (here named <code>releases</code>) with Site password on. DevDock generates the password, keeps it in <code>~/Secrets/&lt;project&gt;-&lt;environment&gt;/site-password.txt</code> and puts only its bcrypt hash in the edge. The user name is DevDock's default, <code>guest</code>.</li>
+  <li><strong>In the app.</strong> Settings → Updates has a password field and a <strong>Change update password</strong> button. The password goes to the credential store once and is read from there for each check.</li>
+  <li><strong>Sent carefully.</strong> It goes as HTTP basic auth only to the feed's own address, and only over HTTPS (or to this computer in tests), so a redirect elsewhere never receives it.</li>
+  <li><strong>Plain messages.</strong> A 401 or 403 shows "The release feed asks for the update password. Set it in Settings → Updates." or "…refused the update password. Change it in Settings → Updates.", never the status code alone.</li>
+  <li><strong>The browser page.</strong> The site's download page asks for the same password, so a new PC can get its first installer.</li>
+</ul>
+
+<h2 id="feed">4. The feed and the changelog</h2>
+<h3>4.1 Feed files</h3>
+<div class="doc-table"><table>
+  <thead><tr><th>File</th><th>Fields</th><th>Written by</th></tr></thead>
+  <tbody>
+    <tr><td><code>latest.json</code> (desktop)</td><td><code>version</code>, <code>installer</code> (file name, next to the feed), <code>size</code>, <code>sha256</code>, <code>signature</code> (base64), <code>changes</code> (recent versions' lines from the changelog, newest first, at most 20), <code>publishedAt</code></td><td><code>scripts/sign-update.mjs</code>, or the app's own publish step (DevDock)</td></tr>
+    <tr><td><code>version.json</code> (phone)</td><td><code>version</code>, <code>size</code>, <code>sha256</code>, <code>changes</code></td><td>The PC's phone Sync in DevDock</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><strong>Installer first, feed last.</strong> Upload the new installer, then swap the feed file in, so no copy ever reads a feed that names a file that isn't there yet. Keep the previous installer on the server for one release.</li>
+  <li><strong>Never cached.</strong> Serve the feed with <code>Cache-Control: no-store</code> (§10).</li>
+  <li>NT Media Studio's script also fills a git-ignored <code>release-feed/</code> folder with the installer, <code>latest.json</code> and a download page, which is exactly what the static site uploads.</li>
+</ul>
+<h3>4.2 changelog.json</h3>
+<pre><code>{ "versions": [
+  { "version": "0.7.34", "date": "2026-12-11",
+    "changes": [ { "on": "both", "text": "Forwarding a mailbox works again." } ] } ] }</code></pre>
+<ul>
+  <li>One file at the repository root, newest version first, built into the app. Every version has an entry before it is built (§8).</li>
+  <li><code>on</code> (<code>pc</code>, <code>phone</code> or <code>both</code>) is only needed when one version number covers two apps. Each side shows its own lines.</li>
+  <li>The lines are for users: what changed for them, in their words. No plan references, tweak numbers or code names (<a href="internal-names-guideline.html">internal names guideline</a>).</li>
+  <li>It feeds four places: the feed's <code>changes</code>, the installer's What's new page (§6), the download page, and the app's What's new.</li>
+</ul>
+<h3>4.3 What's new</h3>
+<ul>
+  <li>Shown once, on the first start after an update, with the lines of every version since the one that ran last. The app stores that version when What's new is closed.</li>
+  <li>Not shown on a first install (nothing was seen before), nor after a downgrade.</li>
+</ul>
+
+<h2 id="install">5. Installing an update</h2>
+<ol>
+  <li><strong>Only the installed copy.</strong> A build run from the repository (<code>target/</code>, <code>tauri dev</code>) checks and reports, but never starts an installer: it would replace the installed app with whatever the build folder holds.</li>
+  <li><strong>Never in the middle of work.</strong> Either offer it and let the person choose the moment (NT Media Studio: a quiet banner, installed only from the window), or install it by itself only when idle (DevDock: no run in progress, the window not in front for 10 minutes, a setting that's on by default). An agent never triggers an install: it would close the app it's talking to.</li>
+  <li><strong>Refuse while jobs run.</strong> Install now says which jobs are running and asks to wait or stop them.</li>
+  <li><strong>Get ready.</strong> Back up the app's database (DevDock keeps the newest five), note what was running so it can start again, and stop it cleanly.</li>
+  <li><strong>Start the installer detached.</strong> No input or output of the app's own (null stdin, stdout and stderr) and detached flags on Windows (<code>DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP</code>), so the installer outlives the app. Then quit.</li>
+  <li><strong>Install over the old version.</strong> Silent or passive, with no uninstall and reopening the app afterwards: <code>/S /R</code> (DevDock) or <code>/P /UPDATE /R</code> (NT Media Studio; <code>/UPDATE</code> never uninstalls). Settings and data stay where they are.</li>
+  <li><strong>Reopen.</strong> Start what was running before, then show What's new (§4.3).</li>
+</ol>
+<p>How often to check: on start (a minute after), then on a timer if updates are frequent (DevDock: every 15 minutes), and on Check now.</p>
+
+<h2 id="windows">6. The Windows installer</h2>
+<ul>
+  <li><strong>A custom NSIS template.</strong> Tauri's stock installer pre-selects "Uninstall before installing" on an upgrade and has no setting for it. Copy the bundler's <code>installer.nsi</code> (and <code>pages/reinstall.nsh</code>) from the Tauri CLI version in use into <code>src-tauri/windows/</code>, set <code>bundle.windows.nsis.template</code>, and flip the upgrade default to "Do not uninstall". Mark each change with a comment such as <code>; &lt;App&gt; change:</code>, so it can be redone on the next template.</li>
+  <li><strong>No README on the finish page.</strong> The finish page opens no document by default. Only a public live release may tick it.</li>
+  <li><strong>What's new page.</strong> A page before the install shows this version's lines, from <code>src-tauri/windows/whatsnew.txt</code>, written from <code>changelog.json</code> by a script in <code>beforeBuildCommand</code> (UTF-8 with a BOM, Windows line ends).</li>
+  <li><strong>Per user.</strong> <code>"installMode": "currentUser"</code>: no administrator prompt, and the app can update itself.</li>
+  <li><strong>Pin the CLI, test the template.</strong> Pin <code>@tauri-apps/cli</code> to an exact version in <code>package.json</code>, and write the version into the template's first line (<code>; … from tauri-cli v2.13.0</code>). A test fails when the installed CLI, the pinned one and the template's line disagree, and checks the upgrade branch still pre-selects Do not uninstall. NT Media Studio's <code>scripts/installer.test.mjs</code> is the model.</li>
+  <li><strong>Test an upgrade before publishing.</strong> Install the previous version, then the new one over it: Do not uninstall is selected, settings and projects are kept, What's new shows once.</li>
+</ul>
+
+<h2 id="android">7. The Android APK</h2>
+<h3>7.1 Signing and versions</h3>
+<ul>
+  <li><strong>A release keystore, made once.</strong> The build script makes it with <code>keytool</code> on the first release build, in <code>~/Secrets/&lt;project-stub&gt;-android/</code>, with generated passwords in a <code>keystore.properties</code> next to it (owner only, never printed). <code>build.gradle.kts</code> reads that file through an environment variable the script sets; nothing about the keystore is in the repository.</li>
+  <li><strong>Back it up.</strong> Copy the keystore and its passwords to the password manager. Android installs an update only over an app signed with the same key: with a lost keystore every user has to uninstall (losing the app's data) and install again.</li>
+  <li><strong>versionCode comes from the version.</strong> Tauri derives it as major × 1,000,000 + minor × 1,000 + patch (0.7.34 is 7034). It must grow with every release, since Android refuses an APK with a lower one. Never set it by hand.</li>
+  <li><strong>arm64 only</strong> (<code>--target aarch64</code>) unless a device needs another: a smaller APK and a faster build.</li>
+</ul>
+<h3>7.2 Shrinking (R8)</h3>
+<ul>
+  <li>The release build is shrunk by R8, which renames classes. Libraries that load classes by name (ML Kit, CameraX, WorkManager, Room, androidx.startup, Firebase messaging) then fail, and the app flickers and closes on launch while the debug build, which isn't shrunk, works.</li>
+  <li><strong>Keep rules in the same change.</strong> When adding an Android library (in a Tauri plugin's Gradle file or the app's), add its <code>-keep</code> rules to <code>src-tauri/gen/android/app/proguard-rules.pro</code> in the same change, with a comment saying which library and why.</li>
+  <li><strong>Check the mapping before handing over an APK.</strong> In <code>app/build/outputs/mapping/&lt;variant&gt;/mapping.txt</code>, the classes started by name (workers, services, initializers, the plugin's own classes) map to themselves, not to short names like <code>a.b</code>. Usually no adb is attached, so this check is the way to catch it.</li>
+  <li>Keep <code>-keepattributes SourceFile,LineNumberTable</code>, so a crash report is readable.</li>
+</ul>
+<h3>7.3 Delivering it</h3>
+<ul>
+  <li>DevDock's phone Sync uploads the APK and <code>version.json</code> to a Caddy static folder behind basic auth, one login per phone (<code>phone-&lt;slug&gt;</code>, a 20-character password in <code>~/Secrets/devdock-phone-&lt;slug&gt;/</code>, only the bcrypt hash in the edge). The phone gets its login in the setup QR code and keeps it in the Android Keystore.</li>
+  <li>The app checks <code>version.json</code> when it opens, downloads a newer APK ahead, checks its size and SHA-256, and hands it to Android's package installer. The app declares <code>REQUEST_INSTALL_PACKAGES</code>; Android asks once to allow installs from it.</li>
+</ul>
+
+<h2 id="versions">8. Version numbers</h2>
+<ul>
+  <li>One version for the whole app, bumped by hand in every manifest together: <code>package.json</code>, <code>src-tauri/tauri.conf.json</code>, and each <code>Cargo.toml</code> that carries it (then <code>Cargo.lock</code> follows on the next build).</li>
+  <li>Each bump adds its entry at the top of <code>changelog.json</code> in the same change.</li>
+  <li>A test fails when <code>changelog.json</code> has no entry on top for the Cargo version (DevDock and NT Media Studio both have it). Give it a second check that <code>package.json</code> and <code>tauri.conf.json</code> carry the same version, so a half-done bump is caught before a build.</li>
+  <li>A release is a new version, never a rebuild of an old one: an installed copy only offers a version newer than its own.</li>
+</ul>
+
+<h2 id="publish">9. Publishing a release</h2>
+<p>Dev first: the agent does steps 1–4 on the building PC. Steps 5–7 are the operator's: the hand test and publishing to the live feed through DevDock.</p>
+<h3>9.1 Desktop</h3>
+<ol>
+  <li><strong>Bump the version.</strong> Every manifest and a <code>changelog.json</code> entry (§8).</li>
+  <li><strong>Run the checks.</strong> The tests that cover the change, plus the version and installer-template tests.</li>
+  <li><strong>Build the installer.</strong> <code>npm run app:installer</code> (<code>tauri build --bundles nsis</code>, which also writes <code>whatsnew.txt</code>).</li>
+  <li><strong>Sign it.</strong> <code>node scripts/sign-update.mjs</code>: the signature, <code>latest.json</code>, and for a static site the filled <code>release-feed/</code> folder. In DevDock both are one command.</li>
+  <li><strong>Test the upgrade.</strong> Install it over the previous version on a PC (§6).</li>
+  <li><strong>Publish.</strong> For a static site: in DevDock, the project → its releases environment → Deploy, which uploads the folder. DevDock itself publishes from Preferences → Updates (Publish builds from this PC) as a run named "Publish DevDock &lt;version&gt;".</li>
+  <li><strong>Check the feed.</strong> The feed address shows the new version, and Check now in an installed copy offers it.</li>
+</ol>
+<div class="note gate"><strong>Gate:</strong> an installed copy on the previous version offers the new one, installs it over itself and reopens with What's new.</div>
+<h3>9.2 Android</h3>
+<ol>
+  <li><strong>Bump the version.</strong> As 9.1 step 1; the versionCode follows.</li>
+  <li><strong>Build the APK.</strong> <code>npm run android:build</code>.</li>
+  <li><strong>Check the mapping.</strong> §7.2, for every library added since the last release.</li>
+  <li><strong>Publish.</strong> The operator runs Sync in DevDock, which uploads the APK and <code>version.json</code>; the phone offers it the next time the app opens.</li>
+</ol>
+
+<h2 id="failures">10. Known failures</h2>
+<div class="doc-table"><table>
+  <thead><tr><th>Seen</th><th>Cause</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td>Release APK flickers and closes on launch; the debug build works</td><td>R8 renamed classes a library loads by name (DevDock 0.7.1: ML Kit; 0.7.5: WorkManager)</td><td>§7.2: keep rules for the library, then check the mapping.</td></tr>
+    <tr><td>Updates work once, then the next installer won't start: "The handle is invalid. (os error 6)"</td><td>The app reopened by an installer has invalid standard handles, and passed them on to the next installer</td><td>§5 step 5: start the installer with null stdin, stdout and stderr, detached.</td></tr>
+    <tr><td>After a Tauri CLI upgrade, the installer pre-selects Uninstall again, or the build fails in the template</td><td>The custom template is a copy of the old CLI's</td><td>§6: copy the new CLI's template and redo the marked changes. The template test fails first.</td></tr>
+    <tr><td>Installed copies say they're up to date after a release</td><td><code>latest.json</code> or <code>version.json</code> cached by a proxy or the CDN (Cloudflare)</td><td>Serve the feed with <code>Cache-Control: no-store</code>. DevDock's phone folder does; for a static site environment, add the header to its edge entry.</td></tr>
+    <tr><td>The installer download fails (400 or 404) though the file is on the server</td><td>A space in the installer's name (<code>NT Media Studio_0.1.0_x64-setup.exe</code>) put into the address as it is</td><td>Encode it (<code>%20</code>) in the app's download address and the download page's link.</td></tr>
+    <tr><td>"The update's signature doesn't match"</td><td>Signed with another key, a <code>latest.json</code> from another build, or a changed file</td><td>Sign this build again with the key in <code>~/Secrets</code>. Never turn the check off.</td></tr>
+    <tr><td>"The release feed asks for (or refused) the update password"</td><td>No password in Settings → Updates on that PC, or the site password was changed</td><td>Settings → Updates → Change update password, with the one in the site's <code>~/Secrets</code> folder.</td></tr>
+    <tr><td>Android: "App not installed" for an update</td><td>The APK is signed with another key (a new keystore, or a debug build over a release)</td><td>Build with the release keystore from <code>~/Secrets</code>. If it is lost, the app must be uninstalled first, losing its data (§7.1).</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="adopt">11. Adopting it in a project</h2>
+<ol>
+  <li><strong>Copy this file</strong> into the project's <code>docs/tips/</code>.</li>
+  <li><strong>Choose who may download</strong> (§3.2) and write the choice into the project's plan.</li>
+  <li><strong>Add the signing script and key</strong> (§2.1), the feed check and verification in the app (§4, §5), and <code>changelog.json</code> with its tests (§4.2, §8). DevDock's <code>scripts/sign-update.mjs</code> and <code>src-tauri/src/update.rs</code>, and NT Media Studio's <code>scripts/sign-update.mjs</code> and <code>crates/updates/</code>, are the models.</li>
+  <li><strong>Windows:</strong> the custom NSIS template and its test (§6). <strong>Android:</strong> the keystore, keep rules and mapping check (§7).</li>
+  <li><strong>Add a line to the project's <code>CLAUDE.md</code></strong> (and <code>AGENTS.md</code>): "Releases and updates follow <code>docs/tips/desktop-and-mobile-releases.html</code>."</li>
+</ol>
+</main>
+</div>
+
+<script>
+/* light mode toggle */
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById('docTheme');
+  btn.addEventListener('click', () => {
+    const toLight = root.dataset.theme !== 'light';
+    if (toLight) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    btn.textContent = toLight ? 'Dark mode' : 'Light mode';
+  });
+})();
+
+/* table of contents: mark the section being read */
+(function () {
+  const links = Array.from(document.querySelectorAll('nav.doc-toc a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const a = byId.get(e.target.id); if (!a) return;
+      links.forEach((l) => l.classList.toggle('is-current', l === a));
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+})();
+</script>
+</body>
+</html>

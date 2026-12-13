@@ -1,0 +1,2002 @@
+<!doctype html>
+<html lang="en-GB" data-theme="dark" data-print-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="doc-file" content="tips/editable-documentation-guideline.html">
+<meta name="doc-version" content="2026-10-26-a">
+<title>Editable documentation guideline</title>
+<style>
+  /* ==== EDITABLE-DOC ENGINE: styles (copy unchanged; add document styles after this block) ==== */
+  /* Page tokens: light */
+  :root {
+    --bg: #ffffff; --fg: #1c2430; --muted: #5b6676; --line: #e3e7ee; --soft: #f5f7fa;
+    --accent: #1f6f5c; --accent-soft: #e6f2ee; --amber: #c27c1a; --amber-soft: #fff6e6; --amber-fg: #8a5a00;
+    --danger: #a8461f; --danger-soft: #fbe9e4;
+    --panel: #fafbfc; --control: #ffffff; --control-line: #cfd6df; --hover: #f3f8f6; --editing: #fffdf3;
+    --ins-bg: #e9f5ef; --ins-fg: #1d5a46; --del-bg: #fbecec; --del-fg: #7d2b2b;
+    --shadow: rgba(20, 30, 45, .14);
+    --toc-w: 220px; --toc-gap: 44px; --log-w: 340px;
+    color-scheme: light;
+    /* UI tokens (mockups): light */
+    --ui-bg: #ffffff; --ui-fg: #1c2430; --ui-muted: #6b7480; --ui-line: #e3e7ee; --ui-card: #ffffff;
+    --ui-soft: #f3f8f6; --ui-soft-line: #d6e7e0; --ui-accent: #1f6f5c; --ui-accent-fg: #ffffff; --ui-accent-soft: #e6f2ee;
+    --ui-warn-bg: #fff4e0; --ui-warn-fg: #8a5a00; --ui-info-bg: #eaf0fb; --ui-info-fg: #2b5aa6; --ui-neg: #a8461f;
+    --ui-amber: #c27c1a; --ui-frame: #1d2430; --ui-chrome: #eef1f5; --ui-chrome-fg: #5b6676; --ui-nav: #173f35; --ui-nav-fg: #d7ebe4;
+    --ui-shadow: rgba(20, 30, 45, .14);
+  }
+  /* Page tokens: dark */
+  :root[data-theme="dark"] {
+    --bg: #12161c; --fg: #e3e8ef; --muted: #9aa5b4; --line: #2a323d; --soft: #1a2029;
+    --accent: #4fb393; --accent-soft: #16352c; --amber: #e0a040; --amber-soft: #33270f; --amber-fg: #f0c27a;
+    --danger: #e3825f; --danger-soft: #3a1f17;
+    --panel: #161b22; --control: #1d232c; --control-line: #38424f; --hover: #1b2a26; --editing: #2a2614;
+    --ins-bg: #16352c; --ins-fg: #9fe0c6; --del-bg: #3a1c1c; --del-fg: #f0a8a8;
+    --shadow: rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+  /* UI tokens: dark. They follow the page theme unless data-ui-theme says otherwise (used when printing). */
+  :root[data-theme="dark"], :root[data-ui-theme="dark"] {
+    --ui-bg: #151a21; --ui-fg: #e6ebf1; --ui-muted: #97a2b0; --ui-line: #2b333e; --ui-card: #1b2129;
+    --ui-soft: #1a2a25; --ui-soft-line: #2a4a40; --ui-accent: #4fb393; --ui-accent-fg: #0d1f19; --ui-accent-soft: #16352c;
+    --ui-warn-bg: #3a2c12; --ui-warn-fg: #f0c27a; --ui-info-bg: #1a2740; --ui-info-fg: #9cbcf0; --ui-neg: #ef8f6d;
+    --ui-amber: #e0a040; --ui-frame: #05070a; --ui-chrome: #20262f; --ui-chrome-fg: #a3adba; --ui-nav: #0f2a23; --ui-nav-fg: #bfe3d6;
+    --ui-shadow: rgba(0, 0, 0, .5);
+  }
+  :root[data-ui-theme="light"] {
+    --ui-bg: #ffffff; --ui-fg: #1c2430; --ui-muted: #6b7480; --ui-line: #e3e7ee; --ui-card: #ffffff;
+    --ui-soft: #f3f8f6; --ui-soft-line: #d6e7e0; --ui-accent: #1f6f5c; --ui-accent-fg: #ffffff; --ui-accent-soft: #e6f2ee;
+    --ui-warn-bg: #fff4e0; --ui-warn-fg: #8a5a00; --ui-info-bg: #eaf0fb; --ui-info-fg: #2b5aa6; --ui-neg: #a8461f;
+    --ui-amber: #c27c1a; --ui-frame: #1d2430; --ui-chrome: #eef1f5; --ui-chrome-fg: #5b6676; --ui-nav: #173f35; --ui-nav-fg: #d7ebe4;
+    --ui-shadow: rgba(20, 30, 45, .14);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+  }
+  body.log-open { padding-right: var(--log-w); }
+  a { color: var(--accent); }
+
+  /* Layout */
+  .doc-layout {
+    display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: var(--toc-gap);
+    max-width: 1280px; margin: 0 auto; padding: 28px 28px 96px;
+  }
+  nav.doc-toc {
+    position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto;
+    font-size: 14px; transition: opacity .2s, visibility .2s;
+  }
+  nav.doc-toc.is-hidden { opacity: 0; visibility: hidden; }
+  nav.doc-toc .toc-title { font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; margin: 0 0 10px; }
+  nav.doc-toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.doc-toc a { display: block; padding: 5px 10px; border-left: 2px solid var(--line); color: var(--muted); text-decoration: none; }
+  nav.doc-toc a:hover { color: var(--fg); }
+  nav.doc-toc a.is-current { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+  main { min-width: 0; }
+  main > header, main > section > * { max-width: 780px; }
+  main > section { margin: 0 0 40px; }
+  main > section > .doc-wide { max-width: none; overflow-x: auto; margin-left: calc(-1 * (var(--toc-w) + var(--toc-gap))); }
+  .doc-wide-in { min-width: 1160px; }
+
+  /* Top bar (theme and printing) */
+  .doc-bar { display: flex; justify-content: flex-end; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; font-size: 13px; color: var(--muted); }
+  .doc-btn, .doc-bar select {
+    font: inherit; font-size: 13px; color: var(--fg); background: var(--control);
+    border: 1px solid var(--control-line); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+  }
+  .doc-btn:hover, .doc-bar select:hover { border-color: var(--accent); }
+  .doc-print { display: flex; align-items: center; gap: 6px; }
+
+  /* Title block and text */
+  .doc-head { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 32px; }
+  .doc-head h1 { font-size: 32px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.01em; }
+  .doc-head .sub { font-size: 18px; color: var(--muted); margin: 0 0 14px; }
+  .doc-head .meta { font-size: 14px; color: var(--muted); margin: 0; }
+  .badge { display: inline-block; background: var(--amber-soft); color: var(--amber-fg); border: 1px solid var(--amber); border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 600; margin-left: 6px; vertical-align: 4px; }
+  h2 { font-size: 24px; line-height: 1.3; margin: 0 0 14px; padding-top: 8px; scroll-margin-top: 20px; }
+  h3 { font-size: 18px; margin: 22px 0 8px; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 24px; }
+  li { margin: 0 0 6px; }
+  strong { font-weight: 600; }
+  code { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: .9em; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13.5px; line-height: 1.5; }
+  pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 14px 18px; border-radius: 0 8px 8px 0; margin: 0 0 16px; }
+  .callout p:last-child { margin-bottom: 0; }
+  figure { margin: 8px 0 24px; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  .doc-wide figcaption { max-width: 1160px; padding: 0 4px; }
+
+  /* Tables: sticky header (HTML documentation guideline, tables) */
+  .doc-table { overflow: visible; margin: 0 0 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { font-weight: 600; font-size: 14px; }
+  .doc-table thead th { position: sticky; top: 0; z-index: 2; background: var(--soft); box-shadow: 0 1px 0 var(--line); border-bottom: 0; }
+  td.num, th.num { white-space: nowrap; }
+
+  /* Page breaks: invisible on screen, a labelled line while editing, a new page in print */
+  .page-break { display: block; height: 0; margin: 0; border: 0; }
+  body.edit-on main .page-break { height: auto; margin: 22px 0; border-top: 2px dashed var(--control-line); text-align: center; line-height: 0; }
+  body.edit-on main .page-break::after {
+    content: "Page break"; position: relative; top: -1px; display: inline-block; padding: 0 10px; line-height: 1;
+    background: var(--bg); color: var(--muted); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase;
+  }
+
+  /* Edit mode */
+  body.edit-on main [data-edit] { cursor: text; border-radius: 4px; }
+  body.edit-on main [data-edit]:hover { background: var(--hover); }
+  body.edit-on main .is-changed { background: var(--amber-soft) !important; }
+  body.edit-on main [data-unit].is-moved { box-shadow: -6px 0 0 -2px var(--accent); }
+  body.edit-on main [data-added] { box-shadow: -6px 0 0 -2px var(--amber); }
+  body.edit-on main [data-added][data-edit]:empty::before,
+  body.edit-on main [data-added] [data-edit]:empty::before { content: "Type here"; color: var(--muted); font-style: italic; }
+  main [data-edit].is-editing { outline: 2px solid var(--accent); outline-offset: 3px; background: var(--editing) !important; cursor: text; }
+  main [data-edit].is-editing:empty::before { content: none; }
+  main [data-deleted] { display: none !important; }
+
+  /* Indent levels on paragraphs and list items (classes indent-1 to indent-4). Each level is one list indent (24px),
+     so a list item turned into a paragraph keeps its text where it was. List items take the bullet or number style of their level. */
+  main p.indent-1, main li.indent-1 { margin-left: 24px; }
+  main p.indent-2, main li.indent-2 { margin-left: 48px; }
+  main p.indent-3, main li.indent-3 { margin-left: 72px; }
+  main p.indent-4 { margin-left: 96px; }
+  main ul > li.indent-1 { list-style-type: circle; }
+  main ul > li.indent-2 { list-style-type: square; }
+  main ul > li.indent-3 { list-style-type: disc; }
+  main ol:has(> li[class*="indent-"]) { list-style: none; counter-reset: ed-l0 ed-l1 ed-l2 ed-l3; }
+  main ol:has(> li[class*="indent-"]) > li { position: relative; counter-increment: ed-l0; counter-reset: ed-l1 ed-l2 ed-l3; }
+  main ol:has(> li[class*="indent-"]) > li.indent-1 { counter-increment: ed-l1; counter-reset: ed-l2 ed-l3; }
+  main ol:has(> li[class*="indent-"]) > li.indent-2 { counter-increment: ed-l2; counter-reset: ed-l3; }
+  main ol:has(> li[class*="indent-"]) > li.indent-3 { counter-increment: ed-l3; counter-reset: none; }
+  main ol:has(> li[class*="indent-"]) > li:not(:empty)::before {
+    content: counter(ed-l0) "."; position: absolute; right: 100%; margin-right: 7px; font-variant-numeric: tabular-nums;
+  }
+  main ol:has(> li[class*="indent-"]) > li.indent-1:not(:empty)::before { content: counter(ed-l1, lower-alpha) "."; }
+  main ol:has(> li[class*="indent-"]) > li.indent-2:not(:empty)::before { content: counter(ed-l2, lower-roman) "."; }
+  main ol:has(> li[class*="indent-"]) > li.indent-3:not(:empty)::before { content: counter(ed-l3) "."; }
+  .ed-hover { outline: 1px dashed var(--accent); outline-offset: 5px; }
+  .is-dragging { opacity: .35; }
+  .ed-flash { animation: edflash 1.4s ease; }
+  @keyframes edflash { 0%, 60% { background: var(--amber-soft); } 100% { background: transparent; } }
+  .ed-tools { position: absolute; z-index: 40; display: none; flex-direction: column; gap: 4px; }
+  .ed-tools > * {
+    width: 26px; height: 26px; padding: 0; border: 1px solid var(--control-line); border-radius: 6px;
+    background: var(--control); color: var(--muted); font: 15px/24px system-ui, sans-serif; text-align: center;
+    cursor: pointer; user-select: none; box-shadow: 0 1px 4px var(--shadow);
+  }
+  .ed-grip { cursor: grab !important; }
+  .ed-grip:active { cursor: grabbing !important; }
+  .ed-add:hover { color: var(--accent); border-color: var(--accent); }
+  .ed-del:hover { color: var(--danger); border-color: var(--danger); }
+  .ed-menu {
+    position: absolute; z-index: 45; display: none; min-width: 170px; padding: 4px;
+    background: var(--control); border: 1px solid var(--control-line); border-radius: 8px; box-shadow: 0 6px 18px var(--shadow);
+  }
+  .ed-menu-title { font-size: 11.5px; color: var(--muted); padding: 4px 10px 2px; }
+  .ed-menu button {
+    display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--fg);
+    font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 5px; cursor: pointer;
+  }
+  .ed-menu button:hover { background: var(--hover); }
+  .ed-format {
+    position: absolute; z-index: 46; display: none; gap: 2px; padding: 3px;
+    background: var(--control); border: 1px solid var(--control-line); border-radius: 8px; box-shadow: 0 4px 14px var(--shadow);
+  }
+  .ed-format button {
+    min-width: 30px; height: 28px; padding: 0 6px; border: 1px solid transparent; border-radius: 5px; background: none;
+    color: var(--fg); font: 14px/26px system-ui, sans-serif; cursor: pointer;
+  }
+  .ed-format button[hidden] { display: none; }
+  .ed-format button:hover { background: var(--hover); }
+  .ed-format button.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .ed-fmt-bold { font-weight: 700 !important; }
+  .ed-fmt-italic { font-style: italic !important; font-family: Georgia, serif !important; }
+  .ed-fmt-underline { text-decoration: underline !important; }
+  .ed-fmt-ul { border-left-color: var(--line) !important; border-radius: 0 5px 5px 0 !important; }
+  .ed-fmt-outdent { border-left-color: var(--line) !important; border-radius: 0 5px 5px 0 !important; }
+  .ed-format button:disabled { opacity: .35; cursor: default; }
+  .ed-format button:disabled:hover { background: none; }
+  .ed-drop { position: absolute; z-index: 39; height: 3px; background: var(--accent); border-radius: 2px; display: none; pointer-events: none; }
+  .ed-hint { position: absolute; z-index: 41; font-size: 12px; background: var(--fg); color: var(--bg); padding: 4px 9px; border-radius: 6px; pointer-events: none; display: none; }
+
+  /* Change log sidebar */
+  .edlog {
+    position: fixed; top: 0; right: 0; bottom: 0; width: var(--log-w); z-index: 50;
+    background: var(--panel); border-left: 1px solid var(--line); color: var(--fg);
+    display: flex; flex-direction: column; font-size: 14px; transform: translateX(100%); transition: transform .2s;
+  }
+  body.log-open .edlog { transform: none; }
+  .edlog-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  .edlog-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .edlog-title { font-size: 16px; }
+  .edlog-count { display: inline-block; min-width: 22px; text-align: center; background: var(--accent); color: var(--bg); border-radius: 999px; font-size: 12px; padding: 0 7px; margin-left: 6px; }
+  .edlog-tools { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .edlog button, .edlog-tab {
+    font: inherit; font-size: 13px; border: 1px solid var(--control-line); background: var(--control); color: var(--fg);
+    border-radius: 6px; padding: 4px 10px; cursor: pointer;
+  }
+  .edlog button:hover { border-color: var(--accent); }
+  .edlog button:disabled { opacity: .45; cursor: default; }
+  .edlog button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .edlog-switch { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+  .edlog-tools { justify-content: space-between; }
+  .edlog-version { font-size: 12px; color: var(--muted); }
+  .edlog-version code { font-size: 11.5px; }
+  .edlog-help { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; line-height: 1.45; }
+  .edlog-help summary { cursor: pointer; }
+  .edlog-help p { margin: 6px 0 0; }
+  .edlog-notice { margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: var(--amber-soft); border: 1px solid var(--amber); font-size: 12.5px; line-height: 1.45; }
+  .edlog-notice p { margin: 0 0 6px; }
+  .edlog-notice-actions { display: flex; gap: 6px; }
+  .edlog-notice button { font-size: 12px; padding: 2px 8px; }
+  .edlog-export { display: flex; align-items: flex-end; gap: 8px; margin-top: 4px; }
+  .edlog-export label { flex: 1; }
+  .edlog-export input {
+    display: block; width: 100%; margin-top: 3px; font: 12.5px Consolas, "Cascadia Mono", monospace; color: var(--fg);
+    background: var(--control); border: 1px solid var(--control-line); border-radius: 6px; padding: 4px 6px;
+  }
+  .edlog-exported { font-size: 12px; color: var(--accent); margin: 6px 0; }
+  .edlog-exported:empty { display: none; }
+  .tag-retype { background: var(--amber-soft); color: var(--amber-fg); }
+  .tag-indent { background: var(--amber-soft); color: var(--amber-fg); }
+  .edlog-list { list-style: none; margin: 0; padding: 10px 12px; overflow-y: auto; flex: 1; }
+  .edlog-empty { color: var(--muted); font-size: 13px; padding: 8px 4px; }
+  .ed-item { background: var(--control); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; margin: 0 0 8px; }
+  .ed-item-top { display: flex; gap: 6px; align-items: baseline; margin-bottom: 4px; }
+  .ed-num { color: var(--muted); font-size: 12px; }
+  .tag { font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 6px; text-transform: uppercase; letter-spacing: .03em; }
+  .tag-edit { background: var(--amber-soft); color: var(--amber-fg); }
+  .tag-move { background: var(--accent-soft); color: var(--accent); }
+  .tag-add { background: var(--ins-bg); color: var(--ins-fg); }
+  .tag-delete { background: var(--danger-soft); color: var(--danger); }
+  .ed-desc { font-size: 13px; line-height: 1.45; }
+  .ed-old, .ed-new { font-size: 12.5px; line-height: 1.45; margin-top: 4px; padding: 4px 6px; border-radius: 4px; white-space: pre-wrap; }
+  .ed-old { background: var(--del-bg); color: var(--del-fg); text-decoration: line-through; }
+  .ed-new { background: var(--ins-bg); color: var(--ins-fg); }
+  .ed-item-actions { display: flex; gap: 6px; margin-top: 7px; }
+  .ed-item-actions button { font-size: 12px; padding: 2px 8px; }
+  .edlog-foot { border-top: 1px solid var(--line); padding: 10px 16px 14px; }
+  .edlog-foot label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .edlog-foot textarea {
+    display: block; width: 100%; font: inherit; font-size: 13px; color: var(--fg); background: var(--control);
+    border: 1px solid var(--control-line); border-radius: 6px; padding: 6px 8px; margin-top: 4px; resize: vertical;
+  }
+  .edlog-actions { display: flex; gap: 8px; margin: 8px 0 6px; align-items: center; }
+  .edlog-copied { font-size: 12px; color: var(--accent); }
+  .edlog details summary { font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .edlog-tab {
+    position: fixed; right: 0; top: 40%; z-index: 49; border-radius: 6px 0 0 6px; border-right: 0;
+    writing-mode: vertical-rl; padding: 12px 6px; box-shadow: 0 1px 6px var(--shadow);
+  }
+  body.log-open .edlog-tab { display: none; }
+
+  @media (max-width: 1100px) {
+    body.log-open { padding-right: 0; }
+    .edlog { box-shadow: -8px 0 24px var(--shadow); }
+  }
+  @media (max-width: 900px) {
+    .doc-layout { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 80px; }
+    nav.doc-toc { position: static; max-height: none; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+    nav.doc-toc.is-hidden { opacity: 1; visibility: visible; }
+    main > section > .doc-wide { margin-left: 0; }
+    .doc-table { max-height: 80vh; overflow: auto; }
+  }
+
+  /* Print / PDF. The script sets the print theme and the page margins just before printing. */
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { background: var(--bg) !important; }
+    body, body.log-open { padding: 0; font-size: 10.5pt; }
+    .ed-ui, nav.doc-toc { display: none !important; }
+    .doc-layout { display: block; padding: 0; max-width: none; }
+    main > header, main > section > * { max-width: none; }
+    main > section > .doc-wide { margin-left: 0; overflow: visible; }
+    .doc-wide-in { min-width: 0; zoom: .72; }
+    .doc-table { max-height: none; overflow: visible; }
+    .doc-table thead th { position: static; }
+    main .is-changed { background: none !important; }
+    main [data-unit].is-moved, main [data-added] { box-shadow: none !important; }
+    .ed-hover { outline: none; }
+    /* What follows a page break starts on a new page; the rest of the current page stays blank. */
+    main .page-break, body.edit-on main .page-break {
+      display: block !important; height: 0 !important; margin: 0 !important; border: 0 !important;
+      break-after: page; page-break-after: always;
+    }
+    body.edit-on main .page-break::after { content: none; }
+    h2, h3 { break-after: avoid; }
+    figure, .doc-table, .callout, tr, pre { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+  /* ==== END EDITABLE-DOC ENGINE: styles ==== */
+
+  /* ---- Document styles ---- */
+  /* Mockups: static, built only from UI tokens */
+  .mock-row { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; padding: 26px 12px; background: var(--soft); border-radius: 14px; }
+  .mock th, .mock td { border-bottom-color: var(--ui-line); color: var(--ui-fg); }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .phone-cap { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .phone {
+    width: 270px; height: 560px; border: 9px solid var(--ui-frame); border-radius: 32px;
+    background: var(--ui-bg); color: var(--ui-fg); overflow: hidden; display: flex; flex-direction: column;
+    font-size: 13px; line-height: 1.4; box-shadow: 0 10px 28px var(--ui-shadow);
+  }
+  .ph-status { display: flex; justify-content: space-between; padding: 6px 16px 2px; font-size: 11px; color: var(--ui-muted); }
+  .ph-chip { margin: 6px 12px 0; border-radius: 999px; padding: 4px 10px; font-size: 11px; text-align: center; }
+  .ph-chip.off { background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
+  .ph-chip.on { background: var(--ui-accent-soft); color: var(--ui-accent); }
+  .ph-head { padding: 10px 16px 4px; }
+  .ph-head .hello, .ph-head .place { font-size: 12px; color: var(--ui-muted); }
+  .ph-head .name { font-size: 18px; font-weight: 700; }
+  .ph-title { padding: 10px 16px 2px; font-size: 16px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+  .ph-title .back { color: var(--ui-accent); font-weight: 400; }
+  .ph-body { flex: 1; padding: 8px 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .bigbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bigbtn { border: 1px solid var(--ui-soft-line); border-radius: 14px; padding: 14px 6px 12px; text-align: center; background: var(--ui-soft); font-weight: 600; font-size: 12.5px; }
+  .bigbtn .ic { display: block; font-size: 26px; line-height: 1.2; margin-bottom: 4px; }
+  .card { border: 1px solid var(--ui-line); background: var(--ui-card); border-radius: 12px; padding: 10px 12px; }
+  .card.due { background: var(--ui-warn-bg); }
+  .card .t, .t { font-weight: 600; }
+  .s { font-size: 11.5px; color: var(--ui-muted); }
+  .warn-note { font-size: 11.5px; color: var(--ui-warn-fg); text-align: center; }
+  .btn { background: var(--ui-accent); color: var(--ui-accent-fg); border-radius: 10px; padding: 10px; text-align: center; font-weight: 600; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; display: inline-block; }
+  .btn.ghost { background: var(--ui-card); color: var(--ui-accent); border: 1px solid var(--ui-accent); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .row.start { justify-content: flex-start; gap: 6px; margin-top: 8px; }
+  .lbl { font-size: 11.5px; color: var(--ui-muted); margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--ui-line); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+  .chip.on { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-accent-fg); }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper .b { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--ui-line); display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--ui-accent); }
+  .stepper .n { width: 22px; text-align: center; font-weight: 700; font-size: 16px; }
+  .field { border: 1px solid var(--ui-line); background: var(--ui-card); border-radius: 8px; padding: 7px 10px; }
+  .field.sm { font-size: 12px; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; }
+  .check .box { width: 18px; height: 18px; border-radius: 4px; background: var(--ui-accent); color: var(--ui-accent-fg); font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .farm { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ui-line); }
+  .farm:last-child { border-bottom: 0; }
+  .pill { font-size: 11px; border-radius: 999px; padding: 2px 8px; }
+  .pill.ok { background: var(--ui-accent-soft); color: var(--ui-accent); }
+  .pill.due { background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
+  .pill.new { background: var(--ui-info-bg); color: var(--ui-info-fg); }
+  .toggle { width: 40px; height: 22px; border-radius: 999px; background: var(--ui-accent); position: relative; flex: none; }
+  .toggle::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--ui-bg); }
+  .tabbar { display: flex; justify-content: space-around; border-top: 1px solid var(--ui-line); padding: 8px 0 10px; font-size: 10.5px; color: var(--ui-muted); }
+  .tabbar span { text-align: center; }
+  .tabbar .ic { display: block; font-size: 16px; }
+  .tabbar .on { color: var(--ui-accent); font-weight: 700; }
+  .mock-row.small { padding: 22px 12px; }
+  .phone.short { height: 470px; }
+</style>
+</head>
+<body class="edit-on">
+
+<div class="doc-layout">
+  <nav class="doc-toc" aria-label="Contents"></nav>
+
+  <main>
+    <header class="doc-head">
+      <h1>Editable documentation guideline</h1>
+      <p class="sub">How to build HTML documents that can be reworded, rearranged and printed in the browser, with every change collected into one prompt.</p>
+      <p class="meta">Builds on the HTML documentation guideline (html-documentation-guideline.html, next to this file) · 23 October 2026, updated 26 October 2026</p>
+    </header>
+
+    <section>
+      <h2 id="summary">1. Summary</h2>
+      <ul>
+        <li>An editable document is a single HTML file that reads like a normal document and can also be changed in the browser: text edited in place, and blocks moved, added and deleted.</li>
+        <li>Text can be made bold, italic or underlined and can run over several lines. Paragraphs can become bulleted or numbered lists and back again, lists can switch between the two, and paragraphs and list items can be indented.</li>
+        <li>Tables can be added as well as paragraphs, subheadings, lists, sections and page breaks.</li>
+        <li>Every change is listed in a sidebar. "Copy as prompt" turns the list into one message that an agent applies to the source file. "Export to new file" saves a copy with the changes built in, so no prompt is needed.</li>
+        <li>Each file has a version, shown in the sidebar. Changes saved for an older version are offered back as a prompt rather than silently dropped.</li>
+        <li>The page has a light and dark mode toggle. Printouts can be light, dark, or a light page with dark mockups.</li>
+        <li>Page breaks can be added anywhere. Print follows them, leaving the rest of the page blank.</li>
+        <li>Mockups are static HTML and CSS, so they print cleanly to PDF.</li>
+        <li>The editor is one block of styles and one script, copied unchanged from this file. A document only sets two meta tags and writes its content.</li>
+        <li>Everything in the HTML documentation guideline still applies: summary first, contents at the side, visible numbers, wide demos and sticky table headers.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="when">2. When to use it</h2>
+      <p>Use it for documents the operator reviews and rewords before they go to other people: plans, proposals, reports and briefs. The operator makes changes where they read, then sends them back in one prompt instead of describing each change.</p>
+      <p>A document that only agents read doesn't need it. Use the plain HTML documentation guideline for those.</p>
+    </section>
+
+    <section>
+      <h2 id="create">3. Creating a document</h2>
+      <ol>
+        <li>Copy this file and replace its content. Keep the two blocks marked EDITABLE-DOC ENGINE, one in the styles and one in the script, exactly as they are.</li>
+        <li>Set the doc-file meta tag to the file's path from the repository root. It names the file in the prompt and keys the saved changes.</li>
+        <li>Set the doc-version meta tag. Change it every time the file's content changes, for example after applying a prompt, so that changes saved against the old version are never applied to the wrong elements (§7).</li>
+        <li>Set the default themes on the html element: data-theme for the screen and data-print-theme for printouts (§8, §9).</li>
+        <li>Write the content in the structure of §4. Put document styles after the engine styles.</li>
+        <li>Run a syntax check on the script. The operator tests the page by hand (§11).</li>
+      </ol>
+      <pre class="no-edit"><code>&lt;html lang="en-GB" data-theme="light" data-print-theme="light"&gt;
+&lt;head&gt;
+  &lt;meta name="doc-file" content="docs/plans/2026-10-23-n1-example.html"&gt;
+  &lt;meta name="doc-version" content="2026-10-23-a"&gt;
+  &lt;style&gt; /* EDITABLE-DOC ENGINE: styles */ … /* document styles */ &lt;/style&gt;
+&lt;/head&gt;
+&lt;body class="edit-on"&gt;
+  &lt;div class="doc-layout"&gt;
+    &lt;nav class="doc-toc"&gt;&lt;/nav&gt;
+    &lt;main&gt;
+      &lt;header class="doc-head"&gt; &lt;h1&gt;…&lt;/h1&gt; &lt;p class="sub"&gt;…&lt;/p&gt; &lt;p class="meta"&gt;…&lt;/p&gt; &lt;/header&gt;
+      &lt;section&gt; &lt;h2 id="summary"&gt;1. Summary&lt;/h2&gt; … &lt;/section&gt;
+    &lt;/main&gt;
+  &lt;/div&gt;
+  &lt;script&gt; /* EDITABLE-DOC ENGINE: script */ … &lt;/script&gt;
+&lt;/body&gt;</code></pre>
+    </section>
+
+    <section>
+      <h2 id="structure">4. Page structure</h2>
+      <div class="doc-table">
+        <table>
+          <thead>
+            <tr><th>Element</th><th>Rule</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>main &gt; header.doc-head</td><td>The title block: an h1, a subtitle (.sub) and a meta line (.meta). The script adds the theme and print controls at its top.</td></tr>
+            <tr><td>main &gt; section</td><td>One per numbered section. It starts with an h2 that has an id and a visible number, such as "3. Timeline".</td></tr>
+            <tr><td>Blocks in a section</td><td>Paragraphs, h3 subheadings, lists, tables, figures and callouts. Each block can be moved, deleted and added after.</td></tr>
+            <tr><td>.doc-table &gt; table</td><td>Every table, with a thead. Body rows can be moved, deleted and added. Header and body cells can be edited. A table added in the page has the same structure: a header row and body rows.</td></tr>
+            <tr><td>.indent-1 to .indent-4</td><td>An indent level on a paragraph in a section (up to 4) or on a list item (up to 3). Each level is 24 px, the same as a list's own indent. List items take the style of their level: bullets ●, ○, ■; numbers 1., a., i. The engine styles define these classes.</td></tr>
+            <tr><td>figure.doc-wide &gt; .doc-wide-in</td><td>Wide demos, charts and mockups (HTML documentation guideline, wide demos). The caption can be edited.</td></tr>
+            <tr><td>div.page-break</td><td>A page break, written as an empty div inside a section. It is invisible on screen except while editing. In print, what follows it starts on a new page. It can be moved and deleted like any block.</td></tr>
+            <tr><td>.mock</td><td>Mockup markup. Nothing inside it can be edited or moved, but the figure around it can.</td></tr>
+            <tr><td>.no-edit</td><td>Anything else that must stay exactly as written, such as code samples.</td></tr>
+            <tr><td>nav.doc-toc</td><td>Left empty in the markup. The script builds it from the h2 headings, so it follows edits and moves.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Keep text elements simple. A paragraph, list item or table cell holds text, line breaks (br) and inline tags (strong, em, u, code, a) only. An element that contains blocks, such as a list item with a nested list, can't be edited as a whole; the elements inside it can. For sub-items, use an indent class on the list item rather than a nested list.</p>
+    </section>
+
+    <section>
+      <h2 id="actions">5. What the reader can do</h2>
+      <div class="doc-table">
+        <table>
+          <thead>
+            <tr><th>Action</th><th>How</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Change text</td><td>Click it. Enter starts a new line, except in headings, where it saves. Ctrl+Enter or clicking away saves, and Esc cancels. Pasted text arrives as plain text and keeps its line breaks; in a heading they become spaces.</td></tr>
+            <tr><td>Bold, italic, underline</td><td>Select text while editing and use the toolbar above it, or Ctrl+B, Ctrl+I and Ctrl+U. The formatting is saved as strong, em and u, and the prompt gives the new HTML.</td></tr>
+            <tr><td>Bullets and numbering</td><td>While editing a paragraph, • or 1. on the toolbar turns it into a list item. It joins a list of the same kind right next to it, or starts a new list. While editing a list item, the other button switches the whole list between bullets and numbers, and the list's own button (shown as on) takes the item out of the list. It becomes a paragraph that stays indented, and the items after it continue as a list below it. Add more items with + after an item.</td></tr>
+            <tr><td>Indent</td><td>While editing a paragraph in a section or a list item, ⇤ and ⇥ on the toolbar (or Shift+Tab and Tab) decrease and increase the indent. A list item goes at most one level deeper than the item above it, and the first item can't be indented. Taking an item out of a list keeps its text where it was (level + 1), and making an indented paragraph a list item does the reverse.</td></tr>
+            <tr><td>Move</td><td>Hover over a block and drag the ⠿ handle. Blocks move between sections, list items between lists, rows within their table, and sections within the document.</td></tr>
+            <tr><td>Add</td><td>Hover and click +, below the handle. Choose what to add after the block. The new element opens for typing.</td></tr>
+            <tr><td>Add a table</td><td>Hover over a block, click + and choose a table of 2, 3 or 4 columns. It has a header row and two rows, and the first header cell opens for typing. Add rows with + after a row. The number of columns is fixed once the table is added.</td></tr>
+            <tr><td>Add a page break</td><td>Hover, click + and choose Page break. After a section, the break goes at the end of that section, so the next section starts on a new page.</td></tr>
+            <tr><td>Delete</td><td>Hover and click ×, below +. Clearing all of a block's text also deletes it.</td></tr>
+            <tr><td>Undo</td><td>Each entry in the change log has Revert and Go to buttons. Reset all clears every change.</td></tr>
+            <tr><td>Leave a note</td><td>Anything typed in "Other instructions" goes at the end of the prompt.</td></tr>
+            <tr><td>Hand the changes over</td><td>Copy as prompt, for an agent to apply to the source file. Or Export to new file, which saves a copy with the changes built in and a new version (§7).</td></tr>
+            <tr><td>Just read</td><td>Turn off Edit mode, or hide the change log.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>5.1 What can be added</h3>
+      <div class="doc-table">
+        <table>
+          <thead>
+            <tr><th>Hovered block</th><th>Can be added after it</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Section</td><td>A new section, with an empty heading and paragraph, or a page break at the end of the section</td></tr>
+            <tr><td>Paragraph, subheading, list, table, figure, callout or page break</td><td>A paragraph, subheading, bulleted list, numbered list, table (2, 3 or 4 columns) or page break</td></tr>
+            <tr><td>List item</td><td>A list item</td></tr>
+            <tr><td>Table row</td><td>A table row with the same number of cells</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>While editing, added elements carry an amber bar on the left, moved ones a green bar, and edited text an amber background. Page breaks show as a dashed line labelled "Page break". None of these marks are printed.</p>
+    </section>
+
+    <section>
+      <h2 id="prompt">6. The change log and the prompt</h2>
+      <p>The log compares the page with the original file, so it always shows the net result. Text edited twice is one change, and a block moved away and back again is no change.</p>
+      <p>Entries follow the order of the document. Each one names its section and quotes the original text of the element and of its neighbour, so the agent can find both in the source file.</p>
+      <pre class="no-edit"><code>Apply these changes to docs/plans/2026-10-23-n1-example.html (made in the page's edit mode).
+
+1. In "2. Approach", change the paragraph.
+   Old: "The tool is built in short cycles."
+   New: "The tool is built in two-week cycles."
+2. In "2. Approach", add a paragraph after the paragraph "The tool is built in short cycles.":
+   "Each cycle ends with a demonstration."
+3. Move the section "6. Demonstrations" so it comes after the section "3. Timeline". Renumber the sections and the contents to match.
+4. In the table in "9. Decisions needed", delete the table row "8 | A working name for the tool | IOM | Before training".
+5. In "8. Guiding principles", make the list starting "One app for everyone." a numbered list.
+6. In "1. Summary", change the formatting of the list item.
+   Old (HTML): "There is one app for all users."
+   New (HTML): "There is <strong>one app</strong> for all users."
+7. In "2. Approach", set the paragraph "Each cycle ends with a demonstration." to indent level 1 (class "indent-1").
+8. In "3. Timeline", add a table after the paragraph "The dates below are targets.":
+   Header row: "Step | Owner | Date"
+   Row: "Pilot | Ministry | March"
+
+Other instructions:
+Shorten the summary.</code></pre>
+      <p>After applying a prompt, the agent changes doc-version (§3, step 3).</p>
+    </section>
+
+    <section>
+      <h2 id="saved">7. Versions, saved changes and export</h2>
+      <h3>7.1 Versions</h3>
+      <ul>
+        <li>The doc-version meta tag names this version of the file's content. The sidebar shows it next to Edit mode.</li>
+        <li>Changes made in the page are saved in the browser's local storage against that version, keyed by doc-file, so they survive a reload. This works when the file is opened straight from disk.</li>
+        <li>Saved changes only apply while the version matches, because they point at elements by their position in that version. When the file gets a new version, they can't be matched any more.</li>
+        <li>If they were already handed over (copied as a prompt with no edits since, or exported to the new version), they are dropped quietly. Otherwise the sidebar shows a notice with two buttons: Copy old changes, which copies them as a prompt, and Discard.</li>
+        <li>A version is changed in the file, never in the page: by the agent after applying a prompt, or by exporting.</li>
+      </ul>
+      <h3>7.2 Export to new file</h3>
+      <ol>
+        <li>Type a version in "New version", or keep the suggestion: today's date with the next letter, such as 2026-10-23-b.</li>
+        <li>Click Export to new file. Chrome and Edge open a save dialog, so the copy can go anywhere, including over the original file. Other browsers save it to the downloads folder.</li>
+        <li>Open the new file to keep working. It has the changes built in, no editor markup, the same editor and the new version. It starts with an empty change log.</li>
+      </ol>
+      <p>Export suits wording and layout changes the operator is happy to make alone. Use the prompt when an agent should also act on the changes, for example to renumber sections or update related documents.</p>
+      <h3>7.3 Other settings</h3>
+      <ul>
+        <li>The screen theme is remembered across all editable documents. The print choice is remembered per document.</li>
+        <li>Local storage can be unavailable, for example in a private window. The page still works, but changes are lost when it closes, so export or copy them first.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="themes">8. Themes</h2>
+      <ul>
+        <li>Colours are CSS variables. The data-theme attribute on the html element ("light" or "dark") picks the set, and the ☾ / ☀ button at the top of the page switches it.</li>
+        <li>There are two sets of variables. Page tokens (--bg, --fg, --muted, --line, --soft, --accent and so on) colour the document. UI tokens (--ui-bg, --ui-fg, --ui-card, --ui-accent and so on) colour the mockups.</li>
+        <li>UI tokens follow the page theme unless the data-ui-theme attribute is set. That attribute is what lets a light page print with dark mockups.</li>
+        <li>Document styles use only these variables. A colour written straight into a rule or an inline style won't change with the theme. In SVG, use classes or style="fill: var(--…)".</li>
+        <li>Add document-specific tokens, such as chart colours, in pairs: one value under :root and one under :root[data-theme="dark"].</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="printing">9. Printing</h2>
+      <p>The "Print as" choice at the top of the page decides how the document prints. The default comes from data-print-theme.</p>
+      <div class="doc-table">
+        <table>
+          <thead>
+            <tr><th>Choice</th><th>Page</th><th>Mockups</th><th>Paper margins</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Light</td><td>Light</td><td>Light</td><td>14 mm top and bottom, 12 mm at the sides</td></tr>
+            <tr><td>Dark</td><td>Dark</td><td>Dark</td><td>None. The page is padded instead, so the dark background reaches the edge of the paper. The padding repeats on every page.</td></tr>
+            <tr><td>Light page, dark UI</td><td>Light</td><td>Dark</td><td>14 mm top and bottom, 12 mm at the sides</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Just before printing, the script sets data-theme and data-ui-theme for the chosen option and writes the matching @page rule. It does this on the beforeprint event, so Ctrl+P works too. After printing, it puts the screen theme back.</p>
+      <ul>
+        <li>The print styles set print-color-adjust: exact, so backgrounds print as shown. If a browser still drops them, turn on "Background graphics" in its print dialog.</li>
+        <li>Printing hides the editing tools, the change log, the contents and the theme controls, and drops the change marks. Deleted elements stay hidden.</li>
+        <li>Wide blocks lose their minimum width and are scaled to 72% to fit A4. Keep mockups to about 960 px wide so they fit.</li>
+        <li>Headings stay with the text after them. Figures, tables, rows, callouts and code blocks don't split across pages.</li>
+        <li>A page break (div.page-break) forces a new page with break-after: page. The rest of the page before it stays blank. Use breaks to start a section on a fresh page or to keep a figure and its explanation together. In a dark printout the padding repeats on every page (box-decoration-break: clone), so text after a break doesn't touch the paper edge.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2 id="mockups">10. Mockups</h2>
+      <ul>
+        <li>Mockups are static HTML and CSS inside a .mock element, with no scripts and no interactivity, so they print as they look.</li>
+        <li>They use only UI tokens, so they switch with the theme and can print dark on a light page.</li>
+        <li>Use made-up names and figures, and say so in the caption or the text. Don't use real people's details or another organisation's branding.</li>
+        <li>Put each set of screens in a figure.doc-wide with a caption. A row of three phone frames (about 270 px each) or one desktop frame (up to 960 px) fits the print scaling.</li>
+        <li>Give mockup elements classes for their colours rather than inline styles, so the theme reaches them.</li>
+      </ul>
+      <figure class="doc-wide">
+        <div class="doc-wide-in">
+          <div class="mock-row small mock">
+            <div class="phone-wrap">
+              <div class="phone short">
+                <div class="ph-status"><span>9:41</span><span>LTE 80%</span></div>
+                <div class="ph-chip on">Up to date</div>
+                <div class="ph-head">
+                  <div class="hello">Good morning</div>
+                  <div class="name">Sample user</div>
+                  <div class="place">Made-up data</div>
+                </div>
+                <div class="ph-body">
+                  <div class="bigbtns">
+                    <div class="bigbtn"><span class="ic">📋</span>New report</div>
+                    <div class="bigbtn"><span class="ic">🔍</span>Search</div>
+                  </div>
+                  <div class="card due"><div class="t">Report due Friday</div><div class="s">About 1 minute</div></div>
+                  <div class="btn">Start</div>
+                </div>
+                <div class="tabbar"><span class="on"><span class="ic">⌂</span>Home</span><span><span class="ic">✉</span>Messages</span><span><span class="ic">?</span>Help</span></div>
+              </div>
+              <div class="phone-cap">Phone frame</div>
+            </div>
+          </div>
+        </div>
+        <figcaption>Figure 1. A phone mockup built only from UI tokens. Switch the theme, or print as "Light page, dark UI", to see it change.</figcaption>
+      </figure>
+    </section>
+
+    <section>
+      <h2 id="checklist">11. Checklist</h2>
+      <ol>
+        <li>doc-file and doc-version are set, and doc-version changes with every content change.</li>
+        <li>The engine styles and script are copied unchanged.</li>
+        <li>Every section starts with an h2 that has an id and a visible number.</li>
+        <li>Every table sits in a .doc-table and has a thead.</li>
+        <li>Mockups are in a .mock and use only UI tokens. Code samples are in a .no-edit.</li>
+        <li>There are no colours outside the token sets, and every new token has a dark value.</li>
+        <li>The script passes a syntax check.</li>
+        <li>The operator tests by hand: editing, line breaks and pasting, formatting, lists and taking items out of them, indents, moving, adding (including a table), deleting, reverting, copying the prompt, exporting, the theme toggle, page breaks and all three print options.</li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ==== EDITABLE-DOC ENGINE: script (copy unchanged; configure with the doc-file and doc-version meta tags) ==== */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const main = document.querySelector('main');
+  const toc = document.querySelector('nav.doc-toc');
+  if (!main) return;
+  const meta = (name, fallback) => {
+    const m = document.querySelector('meta[name="' + name + '"]');
+    return m && m.content ? m.content : fallback;
+  };
+  const FILE = meta('doc-file', location.pathname.split('/').pop());
+  const VERSION = meta('doc-version', '1');
+  const KEY = 'editable-doc:' + FILE;
+  const STALE_KEY = KEY + ':older-version';
+  const THEME_KEY = 'editable-doc:theme';
+  // As written in the file, so an export can restore them.
+  const initialTheme = root.getAttribute('data-theme');
+  const initialBodyClass = document.body.className;
+
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } },
+    clear(k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } },
+  };
+  const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+
+  // ---------- 1. Classify the content ----------
+  // Units can be moved, deleted and have elements added after them.
+  // Containers hold units. Editables have text that can be changed.
+  const EXCLUDE = '.mock, svg, .no-edit, .ed-ui';
+  const EDIT_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'LI', 'FIGCAPTION', 'TH', 'TD', 'DT', 'DD', 'BLOCKQUOTE']);
+  const BLOCKY = 'p, ul, ol, table, div, figure, section, h1, h2, h3, h4, blockquote';
+  const ADD_TAGS = new Set(['p', 'h3', 'ul', 'ol', 'li', 'tr', 'section', 'pagebreak', 'table']);
+  // Enter adds a line break in these. In headings and terms it saves.
+  const BREAK_TAGS = new Set(['P', 'LI', 'TD', 'TH', 'FIGCAPTION', 'DD', 'BLOCKQUOTE']);
+  const isBreak = (el) => !!(el && el.classList && el.classList.contains('page-break'));
+  const excluded = (el) => !!el.closest(EXCLUDE);
+  const isSectionEl = (el) => el.tagName === 'SECTION' && el.parentElement === main;
+  function unitKind(el) {
+    if (excluded(el)) return null;
+    const p = el.parentElement;
+    if (!p) return null;
+    if (isSectionEl(el)) return 'section';
+    if (isSectionEl(p) && el.tagName !== 'H2') return 'block';
+    if ((p.tagName === 'UL' || p.tagName === 'OL') && el.tagName === 'LI') return 'li';
+    if (p.tagName === 'TBODY' && el.tagName === 'TR') return 'tr';
+    return null;
+  }
+  const isContainer = (el) => !excluded(el) && (isSectionEl(el) || ['UL', 'OL', 'TBODY'].includes(el.tagName));
+  const isEditable = (el) => EDIT_TAGS.has(el.tagName) && !excluded(el) && !el.querySelector(BLOCKY);
+  let uidSeq = 0;
+  function classifyAll(assign) {
+    main.dataset.cid = 'main';
+    main.querySelectorAll('*').forEach((el) => {
+      const k = unitKind(el), c = isContainer(el), e = isEditable(el);
+      if (!el.dataset.uid) {
+        if (!(k || c || e) || !assign) return;
+        el.dataset.uid = 'u' + (++uidSeq);
+      }
+      if (k) el.dataset.unit = k; else delete el.dataset.unit;
+      if (c) el.dataset.cid = el.dataset.uid; else delete el.dataset.cid;
+      if (e) el.dataset.edit = ''; else delete el.dataset.edit;
+    });
+  }
+  const find = (id) => (id === 'main' ? main : main.querySelector('[data-uid="' + id + '"]'));
+  const unitsOf = (c) => Array.from(c.children).filter((x) => x.dataset.unit);
+  const containersNow = () => [main, ...main.querySelectorAll('[data-cid]')];
+  const isAdded = (el) => el.dataset.added !== undefined;
+  const notDeleted = (el) => el.dataset.deleted === undefined;
+  const inDeleted = (el) => !!el.closest('[data-deleted]');
+  const parentAdded = (el) => !!(el.parentElement && el.parentElement.closest('[data-added]'));
+
+  // Indent levels are classes: indent-1 to indent-4 on a paragraph in a section, indent-1 to indent-3 on a list item.
+  const MAX_INDENT = { P: 4, LI: 3 };
+  const indentOf = (el) => { const m = /(?:^|\s)indent-(\d)(?:\s|$)/.exec(el.className || ''); return m ? Number(m[1]) : 0; };
+  function setIndent(el, n) {
+    for (let i = 1; i <= 4; i++) el.classList.remove('indent-' + i);
+    if (n > 0) el.classList.add('indent-' + n);
+  }
+  const canIndent = (el) => (el.tagName === 'LI' ? el.dataset.unit === 'li' : el.tagName === 'P' && el.dataset.unit === 'block');
+
+  // ---------- 2. Snapshot the original document ----------
+  classifyAll(true);
+  const orig = { html: {}, order: {}, parent: {}, tag: {}, indent: {} };
+  main.querySelectorAll('[data-edit]').forEach((el) => { orig.html[el.dataset.uid] = el.innerHTML; });
+  main.querySelectorAll('p[data-uid], li[data-uid]').forEach((el) => { const n = indentOf(el); if (n) orig.indent[el.dataset.uid] = n; });
+  main.querySelectorAll('ul[data-uid], ol[data-uid]').forEach((el) => { orig.tag[el.dataset.uid] = el.tagName; });
+  containersNow().forEach((c) => {
+    orig.order[c.dataset.cid] = unitsOf(c).map((u) => u.dataset.uid);
+    unitsOf(c).forEach((u) => { orig.parent[u.dataset.uid] = c.dataset.cid; });
+  });
+  const isOrigUnit = (el) => orig.parent[el.dataset.uid] !== undefined;
+  const origIndent = (el) => orig.indent[el.dataset.uid] || 0;
+
+  // ---------- 3. Restore saved changes ----------
+  const blank = () => ({
+    v: VERSION, layout: {}, edits: {}, deleted: [], added: {}, tags: {}, indents: {}, seq: 0, notes: '',
+    editMode: true, logOpen: null, printTheme: null, lastPrompt: '', lastCount: 0, copiedPrompt: null, exportedAs: null,
+  });
+  let saved = store.get(KEY);
+  if (saved && saved.v !== VERSION) {
+    // The file has a new version, so saved changes can't be matched to its elements any more.
+    // Keep them as a prompt unless they were already handed off (exported, or copied with nothing changed since).
+    const handedOff = !saved.lastCount || saved.exportedAs === VERSION || (saved.copiedPrompt && saved.copiedPrompt === saved.lastPrompt);
+    if (!handedOff) store.set(STALE_KEY, { v: saved.v, prompt: saved.lastPrompt, count: saved.lastCount });
+    saved = Object.assign(blank(), { editMode: saved.editMode, logOpen: saved.logOpen, printTheme: saved.printTheme });
+  }
+  if (!saved) saved = blank();
+  ['layout', 'edits', 'added', 'tags', 'indents'].forEach((k) => { if (!saved[k] || typeof saved[k] !== 'object') saved[k] = {}; });
+  if (!Array.isArray(saved.deleted)) saved.deleted = [];
+  saved.seq = saved.seq || 0;
+
+  function build(uid, spec) {
+    let el;
+    if (spec.tag === 'section') {
+      el = make('section');
+      const h = make('h2');
+      h.id = 'sec-' + uid;
+      h.dataset.uid = uid + '-h';
+      el.appendChild(h);
+    } else if (spec.tag === 'tr') {
+      el = make('tr');
+      for (let i = 0; i < Math.max(1, spec.cells || 1); i++) {
+        const td = make('td');
+        td.dataset.uid = uid + '-c' + i;
+        el.appendChild(td);
+      }
+    } else if (spec.tag === 'pagebreak') {
+      el = make('div', 'page-break');
+    } else if (spec.tag === 'table') {
+      // A table with a header row. Its body rows are added separately, so they can be deleted like any row.
+      el = make('div', 'doc-table');
+      const table = make('table'), head = make('thead'), hr = make('tr'), body = make('tbody');
+      for (let i = 0; i < Math.max(1, spec.cols || 2); i++) {
+        const th = make('th');
+        th.dataset.uid = uid + '-h' + i;
+        hr.appendChild(th);
+      }
+      body.dataset.uid = uid + '-b';
+      head.appendChild(hr);
+      table.append(head, body);
+      el.appendChild(table);
+    } else {
+      el = make(spec.tag);
+    }
+    el.dataset.uid = uid;
+    el.dataset.added = '';
+    if (spec.replaces) el.dataset.replaces = spec.replaces;
+    return el;
+  }
+  // Switch a list between bulleted and numbered. The element keeps its identity (data-uid).
+  function retype(list, tag) {
+    const n = document.createElement(tag);
+    Array.from(list.attributes).forEach((a) => n.setAttribute(a.name, a.value));
+    while (list.firstChild) n.appendChild(list.firstChild);
+    list.replaceWith(n);
+    if (isAdded(n) && saved.added[n.dataset.uid]) saved.added[n.dataset.uid].tag = tag.toLowerCase();
+    return n;
+  }
+  (function restore() {
+    const addedMap = new Map();
+    Object.keys(saved.added).forEach((uid) => {
+      const spec = saved.added[uid];
+      if (spec && ADD_TAGS.has(spec.tag)) addedMap.set(uid, build(uid, spec));
+    });
+    const lookup = (id) => {
+      if (addedMap.has(id)) return addedMap.get(id);
+      const el = find(id);
+      if (el) return el;
+      // A container inside an added element (such as a new table's body) that isn't placed yet.
+      for (const a of addedMap.values()) { const x = a.querySelector('[data-uid="' + id + '"]'); if (x) return x; }
+      return null;
+    };
+    Object.keys(saved.layout).forEach((cid) => {
+      const c = lookup(cid);
+      if (!c || !Array.isArray(saved.layout[cid])) return;
+      saved.layout[cid].forEach((uid) => {
+        const u = lookup(uid);
+        if (u && u !== c && !u.contains(c)) c.appendChild(u);
+      });
+    });
+    Object.keys(saved.tags).forEach((uid) => {
+      const el = find(uid), tag = saved.tags[uid];
+      if (el && (tag === 'UL' || tag === 'OL') && el.tagName !== tag) retype(el, tag.toLowerCase());
+    });
+    Object.keys(saved.edits).forEach((uid) => { const el = find(uid); if (el) el.innerHTML = saved.edits[uid]; });
+    saved.deleted.forEach((uid) => { const el = find(uid); if (el && !isAdded(el)) el.dataset.deleted = ''; });
+    Object.keys(saved.indents).forEach((uid) => { const el = find(uid); if (el) setIndent(el, Number(saved.indents[uid]) || 0); });
+    classifyAll(false);
+    Object.keys(saved.added).forEach((k) => { if (!find(k)) delete saved.added[k]; });
+  })();
+
+  // ---------- 4. Injected interface ----------
+  const ui = {};
+  (function buildUi() {
+    // Top bar: theme and printing (hidden in print)
+    const bar = make('div', 'doc-bar ed-ui');
+    ui.theme = make('button', 'doc-btn');
+    ui.theme.type = 'button';
+    const printLabel = make('label', 'doc-print');
+    printLabel.append('Print as ');
+    ui.printSel = make('select');
+    [['light', 'Light'], ['dark', 'Dark'], ['light-dark-ui', 'Light page, dark UI']].forEach(([v, t]) => {
+      const o = make('option', '', t); o.value = v; ui.printSel.appendChild(o);
+    });
+    printLabel.appendChild(ui.printSel);
+    ui.print = make('button', 'doc-btn', 'Print / PDF');
+    ui.print.type = 'button';
+    bar.append(ui.theme, printLabel, ui.print);
+    const head = main.querySelector(':scope > header');
+    if (head) head.prepend(bar); else main.prepend(bar);
+
+    // Change log sidebar
+    const log = make('aside', 'edlog ed-ui');
+    log.setAttribute('aria-label', 'Change log');
+    log.innerHTML =
+      '<div class="edlog-head">' +
+        '<div class="edlog-row"><div class="edlog-title"><strong>Changes</strong><span class="edlog-count" data-r="count">0</span></div>' +
+        '<button type="button" data-r="close">Hide</button></div>' +
+        '<div class="edlog-tools"><label class="edlog-switch"><input type="checkbox" data-r="mode" checked> Edit mode</label>' +
+        '<span class="edlog-version" title="Changes are saved in this browser against this version of the file">Version <code data-r="version"></code></span></div>' +
+        '<div class="edlog-notice" data-r="notice" hidden></div>' +
+        '<details class="edlog-help"><summary>How to edit</summary><p>Click any text to change it. While editing, use the toolbar (or Ctrl+B, I, U) for bold, italic and underline. ' +
+        '• and 1. make a paragraph a list or switch a list between bullets and numbers. Pressed again, they turn the list item back into a paragraph that stays indented. ' +
+        '⇤ and ⇥ (or Shift+Tab and Tab) decrease and increase the indent of a paragraph or list item; list items take the bullet or number style of their level.</p>' +
+        '<p>Enter starts a new line (in a heading it saves). Pasted text keeps its line breaks. Ctrl+Enter or clicking away saves, Esc cancels.</p>' +
+        '<p>Hover over a block to show its tools: ⠿ drag to move, + add something after it (including a table or a page break for printing), × delete it. ' +
+        'Clearing all of a block\'s text also deletes it.</p>' +
+        '<p>When you\'re done, either copy the list as one prompt, or export the changes to a new file with a new version.</p></details>' +
+      '</div>' +
+      '<ol class="edlog-list" data-r="list"></ol>' +
+      '<div class="edlog-foot">' +
+        '<label>Other instructions<textarea data-r="notes" rows="2" placeholder="Anything else to change…"></textarea></label>' +
+        '<div class="edlog-actions"><button type="button" class="primary" data-r="copy">Copy as prompt</button>' +
+        '<button type="button" data-r="reset">Reset all</button><span class="edlog-copied" data-r="copied"></span></div>' +
+        '<div class="edlog-export"><label>New version <input type="text" data-r="exportVer" spellcheck="false"></label>' +
+        '<button type="button" data-r="export">Export to new file</button></div>' +
+        '<p class="edlog-exported" data-r="exported"></p>' +
+        '<details><summary>Show prompt text</summary><textarea data-r="prompt" rows="8" readonly></textarea></details>' +
+      '</div>';
+    log.querySelectorAll('[data-r]').forEach((el) => { ui[el.dataset.r] = el; });
+    ui.log = log;
+    ui.tab = make('button', 'edlog-tab ed-ui');
+    ui.tab.type = 'button';
+    ui.tab.append('Changes ');
+    ui.count2 = make('span', '', '0');
+    ui.tab.appendChild(ui.count2);
+
+    // Hover tools: move handle, add after, delete
+    ui.tools = make('div', 'ed-tools ed-ui');
+    ui.grip = make('div', 'ed-grip', '⠿');
+    ui.grip.draggable = true;
+    ui.add = make('button', 'ed-add', '+');
+    ui.add.type = 'button';
+    ui.del = make('button', 'ed-del', '×');
+    ui.del.type = 'button';
+    ui.tools.append(ui.grip, ui.add, ui.del);
+    ui.menu = make('div', 'ed-menu ed-ui');
+    ui.drop = make('div', 'ed-drop ed-ui');
+    ui.hint = make('div', 'ed-hint ed-ui', 'Ctrl+Enter or click away to save · Esc to cancel');
+
+    // Formatting toolbar, shown above the text being edited
+    ui.fmt = make('div', 'ed-format ed-ui');
+    ui.fmtButtons = {};
+    [['bold', 'B', 'Bold (Ctrl+B)'], ['italic', 'I', 'Italic (Ctrl+I)'], ['underline', 'U', 'Underline (Ctrl+U)'],
+      ['ul', '•', 'Bulleted list'], ['ol', '1.', 'Numbered list'],
+      ['outdent', '⇤', 'Decrease indent (Shift+Tab)'], ['indent', '⇥', 'Increase indent (Tab)']].forEach(([cmd, text, title]) => {
+      const b = make('button', 'ed-fmt-' + cmd, text);
+      b.type = 'button';
+      b.title = title;
+      b.dataset.cmd = cmd;
+      ui.fmt.appendChild(b);
+      ui.fmtButtons[cmd] = b;
+    });
+    document.body.append(log, ui.tab, ui.tools, ui.menu, ui.drop, ui.hint, ui.fmt);
+    ui.notes.value = saved.notes || '';
+    ui.version.textContent = VERSION;
+
+    // Changes saved against an older version of the file
+    const stale = store.get(STALE_KEY);
+    if (stale && stale.prompt) {
+      ui.notice.hidden = false;
+      ui.notice.append(make('p', '', stale.count + ' change' + (stale.count === 1 ? '' : 's') + ' saved for version ' + stale.v +
+        ' could not be applied, because the file is now version ' + VERSION + '. Copy them as a prompt to re-apply them, or discard them.'));
+      const row = make('div', 'edlog-notice-actions');
+      const copyOld = make('button', '', 'Copy old changes');
+      copyOld.type = 'button';
+      copyOld.addEventListener('click', () => copyText(stale.prompt, copyOld));
+      const discard = make('button', '', 'Discard');
+      discard.type = 'button';
+      discard.addEventListener('click', () => { store.clear(STALE_KEY); ui.notice.hidden = true; });
+      row.append(copyOld, discard);
+      ui.notice.appendChild(row);
+    }
+  })();
+
+  let changeCount = 0;
+  function persist() {
+    const layout = {}, edits = {}, deleted = [], tags = {}, indents = {};
+    containersNow().forEach((c) => { layout[c.dataset.cid] = unitsOf(c).map((u) => u.dataset.uid); });
+    Object.keys(orig.tag).forEach((uid) => { const el = find(uid); if (el && el.tagName !== orig.tag[uid]) tags[uid] = el.tagName; });
+    main.querySelectorAll('[data-edit]').forEach((el) => {
+      const o = orig.html[el.dataset.uid];
+      if (el.innerHTML !== (o === undefined ? '' : o)) edits[el.dataset.uid] = el.innerHTML;
+    });
+    main.querySelectorAll('[data-deleted]').forEach((el) => deleted.push(el.dataset.uid));
+    main.querySelectorAll('p[data-uid], li[data-uid]').forEach((el) => { const n = indentOf(el); if (n !== origIndent(el)) indents[el.dataset.uid] = n; });
+    Object.keys(saved.added).forEach((k) => { if (!find(k)) delete saved.added[k]; });
+    Object.assign(saved, { layout, edits, deleted, tags, indents, notes: ui.notes.value, lastPrompt: ui.prompt.value, lastCount: changeCount });
+    store.set(KEY, saved);
+  }
+
+  // ---------- 5. Text helpers ----------
+  const norm = (s) => (s || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  // Line breaks read as spaces in plain text.
+  const plain = (n) => {
+    if (!n.querySelector || !n.querySelector('br')) return n.textContent;
+    const c = n.cloneNode(true);
+    c.querySelectorAll('br').forEach((b) => b.replaceWith(' '));
+    return c.textContent;
+  };
+  const txt = (el) => norm(el ? plain(el) : '');
+  const htmlText = (h) => { const d = make('div'); d.innerHTML = h || ''; return norm(plain(d)); };
+  const short = (s, max) => (s.length > (max || 80) ? s.slice(0, (max || 80) - 1).trimEnd() + '…' : s);
+  const NAMES = { P: 'paragraph', LI: 'list item', H1: 'title', H2: 'section heading', H3: 'subheading', H4: 'subheading', TD: 'table cell', TH: 'table header', FIGCAPTION: 'figure caption', FIGURE: 'figure', TABLE: 'table', UL: 'list', OL: 'list', TR: 'table row', SECTION: 'section', DIV: 'block', DT: 'term', DD: 'definition', BLOCKQUOTE: 'quote' };
+  const ADD_NAMES = { P: 'paragraph', H3: 'subheading', UL: 'bulleted list', OL: 'numbered list', LI: 'list item', TR: 'table row', SECTION: 'section' };
+  const kindName = (el) => {
+    if (isBreak(el)) return 'page break';
+    if (el.classList && el.classList.contains('doc-table')) return 'table';
+    return NAMES[el.tagName] || el.tagName.toLowerCase();
+  };
+  const addName = (el) => (isBreak(el) ? 'page break' : ADD_NAMES[el.tagName] || kindName(el));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const indentNote = (el) => { const n = indentOf(el); return n ? ' (indent level ' + n + ', class "indent-' + n + '")' : ''; };
+
+  // Inline formatting. Browsers insert b, i, styled spans and non-breaking spaces while editing;
+  // tidy those into the tags the source uses (strong, em, u) and leave other markup alone.
+  function normalizeInline(root) {
+    const swap = (from, to) => root.querySelectorAll(from).forEach((n) => {
+      const r = document.createElement(to);
+      while (n.firstChild) r.appendChild(n.firstChild);
+      n.replaceWith(r);
+    });
+    swap('b', 'strong');
+    swap('i', 'em');
+    root.querySelectorAll('[style]').forEach((n) => n.removeAttribute('style'));
+    root.querySelectorAll('span:not([class]), font').forEach((n) => n.replaceWith(...n.childNodes));
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) if (t.nodeValue.includes(' ')) t.nodeValue = t.nodeValue.replace(/ /g, ' ');
+    const last = root.lastChild;
+    if (last && last.nodeName === 'BR') last.remove();
+    root.normalize();
+  }
+  const canon = (h) => { const d = make('div'); d.innerHTML = h || ''; normalizeInline(d); return d.innerHTML.replace(/\s+/g, ' ').trim(); };
+  const INLINE_RX = /<(strong|em|u|b|i|code|a|sub|sup|br)\b/i;
+  const hasFormat = (h) => INLINE_RX.test(h || '');
+  // Text for the prompt: plain when there is no formatting, otherwise the tidied HTML.
+  const richOf = (h) => (hasFormat(h) ? canon(h) : htmlText(h));
+
+  // The original text of an element (what the source file contains), for anchors in the prompt.
+  function origClone(el) {
+    const c = el.cloneNode(true);
+    const fix = (x) => { const id = x.dataset && x.dataset.uid; if (id && orig.html[id] !== undefined) x.innerHTML = orig.html[id]; };
+    fix(c);
+    c.querySelectorAll('[data-uid]').forEach(fix);
+    return c;
+  }
+  const rowText = (tr) => Array.from(tr.cells).map(txt).join(' | ');
+  function label(el) {
+    const e = origClone(el), pre = isAdded(el) ? 'new ' : '';
+    if (isBreak(el)) return pre + 'page break';
+    if (el.tagName === 'SECTION') return pre + 'section "' + short(txt(e.querySelector('h2')) || '(untitled)', 60) + '"';
+    if (el.tagName === 'FIGURE') { const c = e.querySelector('figcaption'); return pre + 'figure "' + short(c ? txt(c) : '(no caption)', 70) + '"'; }
+    const tbl = el.tagName === 'TABLE' ? e : (el.classList.contains('doc-table') ? e.querySelector('table') : null);
+    if (tbl) { const r = tbl.querySelector('tr'); return pre + 'table with columns "' + short(r ? rowText(r) : '', 60) + '"'; }
+    if (el.tagName === 'UL' || el.tagName === 'OL') { const li = e.querySelector('li'); return pre + 'list starting "' + short(li ? txt(li) : '', 60) + '"'; }
+    if (el.tagName === 'TR') return pre + 'table row "' + short(rowText(e), 70) + '"';
+    return pre + kindName(el) + ' "' + short(txt(e), 70) + '"';
+  }
+  function sectionName(sec) {
+    const h = sec.querySelector(':scope > h2');
+    return (isAdded(sec) ? 'the new section ' : '') + '"' + short((h && txt(origClone(h))) || '(untitled)', 50) + '"';
+  }
+  function containerName(c) {
+    if (c === main) return 'the document';
+    if (isSectionEl(c)) return sectionName(c);
+    const sec = c.closest('main > section');
+    const what = c.tagName === 'TBODY' ? 'the table' : (isAdded(c) ? 'the new list' : 'the list');
+    return what + (sec ? ' in ' + sectionName(sec) : '');
+  }
+  function where(el) {
+    const sec = el.closest('main > section');
+    return sec ? sectionName(sec) : 'the title block';
+  }
+  const prevUnit = (u) => {
+    let p = u.previousElementSibling;
+    while (p && (!p.dataset.unit || !notDeleted(p))) p = p.previousElementSibling;
+    return p;
+  };
+  // The element right before or after, skipping only deleted ones.
+  const besideOf = (el, dir) => {
+    let n = el[dir];
+    while (n && !notDeleted(n)) n = n[dir];
+    return n;
+  };
+  const posText = (el) => {
+    const c = el.parentElement;
+    // The last thing in a section: say so, since fixed blocks (such as code samples) may sit before it.
+    if (isSectionEl(c) && !el.nextElementSibling && unitsOf(c).length > 1) return 'at the end of the section';
+    const before = el.previousElementSibling;
+    if (before && !before.dataset.unit && before.tagName !== 'H2') return 'after the block "' + short(txt(before), 60) + '"';
+    const p = prevUnit(el);
+    return p ? 'after the ' + label(p) : 'at the start';
+  };
+
+  // ---------- 6. Changes: the current page compared with the original ----------
+  function lcsSet(a, b) {
+    const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const s = new Set();
+    let i = 0, j = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { s.add(a[i]); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+    }
+    return s;
+  }
+  function computeChanges() {
+    const out = [];
+    const replaced = new Set();
+    main.querySelectorAll('[data-added][data-replaces]').forEach((el) => { if (!inDeleted(el)) replaced.add(el.dataset.replaces); });
+    main.querySelectorAll('[data-deleted]').forEach((el) => {
+      if (el.parentElement.closest('[data-deleted]') || replaced.has(el.dataset.uid)) return;
+      out.push({ type: 'delete', el });
+    });
+    main.querySelectorAll('[data-added]').forEach((el) => {
+      if (el.dataset.unit && !parentAdded(el) && !inDeleted(el)) out.push({ type: 'add', el });
+    });
+    main.querySelectorAll('[data-edit]').forEach((el) => {
+      const o = orig.html[el.dataset.uid];
+      if (o === undefined || el.innerHTML === o || inDeleted(el)) return;
+      const rich = hasFormat(o) || hasFormat(el.innerHTML);
+      out.push({
+        type: 'edit', el, oldText: htmlText(o), newText: txt(el), rich,
+        oldShow: rich ? canon(o) : htmlText(o), newShow: rich ? canon(el.innerHTML) : txt(el),
+      });
+    });
+    Object.keys(orig.tag).forEach((uid) => {
+      const el = find(uid);
+      if (el && el.tagName !== orig.tag[uid] && !inDeleted(el)) out.push({ type: 'retype', el });
+    });
+    // Indents of original paragraphs and list items. Inside added containers they are described with the addition.
+    main.querySelectorAll('p[data-uid], li[data-uid]').forEach((el) => {
+      if (isAdded(el) || inDeleted(el) || parentAdded(el)) return;
+      if (indentOf(el) !== origIndent(el)) out.push({ type: 'indent', el });
+    });
+    const curParent = {};
+    containersNow().forEach((c) => unitsOf(c).forEach((u) => { curParent[u.dataset.uid] = c.dataset.cid; }));
+    containersNow().forEach((c) => {
+      // Contents of added containers are described with the addition itself.
+      if (c !== main && (c.closest('[data-added]') || inDeleted(c))) return;
+      const cid = c.dataset.cid;
+      const cur = unitsOf(c).filter((u) => isOrigUnit(u) && notDeleted(u)).map((u) => u.dataset.uid);
+      const origSeq = (orig.order[cid] || []).filter((id) => curParent[id] === cid && cur.includes(id));
+      const keep = lcsSet(origSeq, cur.filter((id) => orig.parent[id] === cid));
+      cur.forEach((id) => {
+        if (orig.parent[id] === cid && keep.has(id)) return;
+        out.push({ type: 'move', el: find(id), from: orig.parent[id], to: cid });
+      });
+    });
+    const rank = { delete: 0, add: 1, move: 2, retype: 3, indent: 4, edit: 5 };
+    out.sort((a, b) => {
+      if (a.el === b.el) return rank[a.type] - rank[b.type];
+      return a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    return out;
+  }
+  function contentLines(el, indent) {
+    const pad = ' '.repeat(indent);
+    const movedNote = (u) => (isOrigUnit(u) ? ' (moved here from ' + containerName(find(orig.parent[u.dataset.uid])) + ')' : '');
+    if (isBreak(el)) return [];
+    if (el.tagName === 'UL' || el.tagName === 'OL') {
+      return unitsOf(el).filter(notDeleted).map((li) => pad + '- "' + richOf(li.innerHTML) + '"' + indentNote(li) + movedNote(li));
+    }
+    if (el.classList.contains('doc-table')) {
+      const head = el.querySelector('thead tr'), body = el.querySelector('tbody');
+      const lines = [pad + 'Header row: "' + (head ? rowText(head) : '') + '"'];
+      if (body) unitsOf(body).filter(notDeleted).forEach((tr) => lines.push(pad + 'Row: "' + rowText(tr) + '"' + movedNote(tr)));
+      return lines;
+    }
+    if (el.tagName === 'TR') return [pad + '"' + rowText(el) + '"'];
+    if (el.tagName === 'SECTION') {
+      const lines = [pad + 'Heading: "' + txt(el.querySelector(':scope > h2')) + '"'];
+      unitsOf(el).filter(notDeleted).forEach((u) => {
+        if (isOrigUnit(u)) lines.push(pad + 'The ' + label(u) + indentNote(u) + movedNote(u));
+        else if (isBreak(u)) lines.push(pad + 'Page break');
+        else if (u.tagName === 'UL' || u.tagName === 'OL') { lines.push(pad + cap(addName(u)) + ':'); lines.push(...contentLines(u, indent + 2)); }
+        else if (u.classList.contains('doc-table')) { lines.push(pad + 'Table:'); lines.push(...contentLines(u, indent + 2)); }
+        else lines.push(pad + cap(addName(u)) + indentNote(u) + ': "' + richOf(u.innerHTML) + '"');
+      });
+      return lines;
+    }
+    return [pad + '"' + richOf(el.innerHTML) + '"' + indentNote(el)];
+  }
+  function describe(ch) {
+    const el = ch.el;
+    if (ch.type === 'edit') {
+      if (!ch.newText) return 'In ' + where(el) + ', clear the text of the ' + kindName(el) + ' "' + short(ch.oldText, 90) + '".';
+      if (ch.rich && ch.oldText === ch.newText) {
+        const breaks = (h) => (h.match(/<br\b/gi) || []).length;
+        const what = breaks(ch.oldShow) !== breaks(ch.newShow) && canon(ch.oldShow.replace(/<br\b[^>]*>/gi, ' ')) === canon(ch.newShow.replace(/<br\b[^>]*>/gi, ' ')) ? 'line breaks' : 'formatting';
+        return 'In ' + where(el) + ', change the ' + what + ' of the ' + kindName(el) + '.';
+      }
+      return 'In ' + where(el) + ', change the ' + kindName(el) + '.';
+    }
+    if (ch.type === 'retype') {
+      return 'In ' + where(el) + ', make the ' + label(el) + ' a ' + (el.tagName === 'OL' ? 'numbered' : 'bulleted') + ' list.';
+    }
+    if (ch.type === 'indent') {
+      const n = indentOf(el), was = origIndent(el);
+      if (!n) return 'In ' + where(el) + ', remove the indent from the ' + label(el) + ' (drop its class "indent-' + was + '").';
+      return 'In ' + where(el) + ', set the ' + label(el) + ' to indent level ' + n + ' (class "indent-' + n + '"' + (was ? ' instead of "indent-' + was + '"' : '') + ').';
+    }
+    if (ch.type === 'delete') {
+      if (el.dataset.unit === 'section') return 'Delete the ' + label(el) + '. Renumber the sections and the contents to match.';
+      return 'In ' + containerName(find(orig.parent[el.dataset.uid])) + ', delete the ' + label(el) + '.';
+    }
+    if (ch.type === 'add') {
+      if (el.dataset.replaces) {
+        const was = find(el.dataset.replaces);
+        const what = was ? label(was) : 'paragraph';
+        // A paragraph joining a list, or a list item taken out of one: say where it goes.
+        if (el.tagName === 'LI' || (was && was.tagName === 'LI')) {
+          return 'In ' + containerName(el.parentElement) + ', turn the ' + what + ' into a ' + addName(el) + ', placed ' + posText(el) + ':';
+        }
+        if (el.tagName === 'P' && was && (was.tagName === 'UL' || was.tagName === 'OL')) {
+          return 'In ' + where(el) + ', turn the remaining item of the ' + what + ' into a paragraph, in place of the list:';
+        }
+        return 'In ' + where(el) + ', turn the ' + what + ' into a ' + addName(el) + ':';
+      }
+      if (el.dataset.unit === 'section') return 'Add a new section ' + posText(el) + ', with this content. Renumber the sections and the contents to match:';
+      if (isBreak(el)) return 'In ' + containerName(el.parentElement) + ', add a page break ' + posText(el) + ', so what follows starts on a new printed page.';
+      return 'In ' + containerName(el.parentElement) + ', add a ' + addName(el) + ' ' + posText(el) + ':';
+    }
+    const p = prevUnit(el);
+    if (el.dataset.unit === 'section') return 'Move the ' + label(el) + ' so it comes ' + (p ? 'after the ' + label(p) : 'first') + '. Renumber the sections and the contents to match.';
+    const pos = p ? 'after the ' + label(p) : 'at the start';
+    const from = find(ch.from), to = find(ch.to);
+    if (from === to) return 'In ' + containerName(to) + ', move the ' + label(el) + ' so it comes ' + pos + '.';
+    return 'Move the ' + label(el) + ' from ' + containerName(from) + ' to ' + containerName(to) + ', ' + pos + '.';
+  }
+  function buildPrompt(changes) {
+    const lines = ['Apply these changes to ' + FILE + ' (made in the page\'s edit mode).', ''];
+    if (!changes.length) lines.push('No changes to the wording, order or content.');
+    changes.forEach((ch, i) => {
+      lines.push((i + 1) + '. ' + describe(ch));
+      if (ch.type === 'edit' && ch.newText) {
+        const as = ch.rich ? ' (HTML)' : '';
+        lines.push('   Old' + as + ': "' + ch.oldShow + '"');
+        lines.push('   New' + as + ': "' + ch.newShow + '"');
+      }
+      if (ch.type === 'add') lines.push(...contentLines(ch.el, 3));
+    });
+    const notes = ui.notes.value.trim();
+    if (notes) lines.push('', 'Other instructions:', notes);
+    return lines.join('\n');
+  }
+
+  // ---------- 7. Actions ----------
+  function insertFirst(c, el) {
+    const first = unitsOf(c).find((u) => u !== el);
+    if (first) c.insertBefore(el, first); else c.appendChild(el);
+  }
+  function revertMove(u) {
+    const id = u.dataset.uid, cid = orig.parent[id], c = find(cid), list = orig.order[cid];
+    for (let i = list.indexOf(id) - 1; i >= 0; i--) {
+      const p = find(list[i]);
+      if (p && p.parentElement === c) { p.after(u); return; }
+    }
+    insertFirst(c, u);
+  }
+  function removeAdded(el) {
+    // Original blocks moved into an added element go back where they came from.
+    el.querySelectorAll('[data-unit]').forEach((u) => { if (!isAdded(u) && isOrigUnit(u)) revertMove(u); });
+    const parent = el.parentElement;
+    el.remove();
+    if (parent && isAdded(parent) && (parent.tagName === 'UL' || parent.tagName === 'OL') && !unitsOf(parent).length) removeAdded(parent);
+  }
+  function revert(ch) {
+    if (ch.type === 'edit') ch.el.innerHTML = orig.html[ch.el.dataset.uid];
+    else if (ch.type === 'delete') delete ch.el.dataset.deleted;
+    else if (ch.type === 'retype') retype(ch.el, orig.tag[ch.el.dataset.uid].toLowerCase());
+    else if (ch.type === 'indent') setIndent(ch.el, origIndent(ch.el));
+    else if (ch.type === 'add') {
+      const was = ch.el.dataset.replaces && find(ch.el.dataset.replaces);
+      removeAdded(ch.el);
+      if (was) delete was.dataset.deleted;
+    } else revertMove(ch.el);
+  }
+  function deleteUnit(u) {
+    if (editing) commit(editing, false);
+    if (isAdded(u)) removeAdded(u); else u.dataset.deleted = '';
+    hideTools();
+    changed();
+  }
+  function newEl(tag, extra) {
+    const uid = 'a' + (++saved.seq);
+    const spec = Object.assign({ tag }, extra || {});
+    saved.added[uid] = spec;
+    return build(uid, spec);
+  }
+  function addAfter(ref, tag) {
+    if (editing) commit(editing, false);
+    if (/^table:\d+$/.test(tag)) {
+      // A new table: a header row to fill in and two body rows.
+      const cols = Number(tag.split(':')[1]);
+      const t = newEl('table', { cols });
+      ref.after(t);
+      const body = t.querySelector('tbody');
+      for (let i = 0; i < 2; i++) body.appendChild(newEl('tr', { cells: cols }));
+      classifyAll(false);
+      hideTools();
+      changed();
+      startEdit(t.querySelector('th'));
+      return;
+    }
+    const el = newEl(tag, tag === 'tr' ? { cells: ref.cells.length } : null);
+    if (tag === 'pagebreak') {
+      // After a section, the break goes at the end of that section, so the next section starts a new page.
+      if (ref.dataset.unit === 'section') ref.appendChild(el); else ref.after(el);
+      classifyAll(false);
+      hideTools();
+      changed();
+      return;
+    }
+    ref.after(el);
+    let focus = el;
+    if (tag === 'ul' || tag === 'ol') { focus = newEl('li'); el.appendChild(focus); }
+    if (tag === 'section') { focus = el.querySelector('h2'); el.appendChild(newEl('p')); }
+    if (tag === 'tr') focus = el.cells[0];
+    classifyAll(false);
+    hideTools();
+    changed();
+    startEdit(focus);
+  }
+  const ADD_OPTIONS = {
+    section: [['section', 'Section'], ['pagebreak', 'Page break at the end of this section']],
+    block: [['p', 'Paragraph'], ['h3', 'Subheading'], ['ul', 'Bulleted list'], ['ol', 'Numbered list'],
+      ['table:2', 'Table, 2 columns'], ['table:3', 'Table, 3 columns'], ['table:4', 'Table, 4 columns'], ['pagebreak', 'Page break']],
+    li: [['li', 'List item']],
+    tr: [['tr', 'Table row']],
+  };
+
+  // ---------- 8. Sidebar log ----------
+  function renderLog() {
+    const changes = computeChanges();
+    changeCount = changes.length;
+    ui.list.textContent = '';
+    ui.count.textContent = changes.length;
+    ui.count2.textContent = changes.length;
+    if (!changes.length) ui.list.appendChild(make('li', 'edlog-empty', 'No changes yet.'));
+    changes.forEach((ch, i) => {
+      const li = make('li', 'ed-item');
+      const top = make('div', 'ed-item-top');
+      top.append(make('span', 'ed-num', (i + 1) + '.'), make('span', 'tag tag-' + ch.type, ch.type === 'retype' ? 'Format' : cap(ch.type)));
+      li.append(top, make('div', 'ed-desc', describe(ch)));
+      if (ch.type === 'edit' && ch.newText) li.append(make('div', 'ed-old', ch.oldShow), make('div', 'ed-new', ch.newShow));
+      if (ch.type === 'add') li.append(make('div', 'ed-new', contentLines(ch.el, 0).join('\n')));
+      const acts = make('div', 'ed-item-actions');
+      const go = make('button', '', 'Go to');
+      go.type = 'button';
+      go.disabled = ch.type === 'delete';
+      go.addEventListener('click', () => {
+        ch.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        ch.el.classList.remove('ed-flash'); void ch.el.offsetWidth; ch.el.classList.add('ed-flash');
+      });
+      const rv = make('button', '', 'Revert');
+      rv.type = 'button';
+      rv.addEventListener('click', () => { revert(ch); changed(); });
+      acts.append(go, rv);
+      li.appendChild(acts);
+      ui.list.appendChild(li);
+    });
+    ui.prompt.value = buildPrompt(changes);
+    const edited = new Set(changes.filter((c) => c.type === 'edit').map((c) => c.el));
+    const moved = new Set(changes.filter((c) => c.type === 'move').map((c) => c.el));
+    main.querySelectorAll('[data-edit]').forEach((el) => el.classList.toggle('is-changed', edited.has(el)));
+    main.querySelectorAll('[data-unit]').forEach((u) => u.classList.toggle('is-moved', moved.has(u)));
+    return changes;
+  }
+  function changed() {
+    renderLog();
+    persist();
+    buildToc();
+    if (!dragEl && hoverUnit && main.contains(hoverUnit) && notDeleted(hoverUnit)) setHover(hoverUnit);
+    else if (!dragEl) hideTools();
+  }
+
+  // ---------- 9. Contents (built from the headings, so it follows edits and moves) ----------
+  let tocObserver = null;
+  function buildToc() {
+    if (!toc) return;
+    const heads = Array.from(main.querySelectorAll(':scope > section:not([data-deleted]) > h2'));
+    toc.textContent = '';
+    const ol = make('ol');
+    const links = new Map();
+    heads.forEach((h) => {
+      if (!h.id) h.id = 'sec-' + h.dataset.uid;
+      const a = make('a', '', txt(h) || '(untitled)');
+      a.href = '#' + h.id;
+      const li = make('li');
+      li.appendChild(a);
+      ol.appendChild(li);
+      links.set(h.id, a);
+    });
+    toc.append(make('p', 'toc-title', 'Contents'), ol);
+    if (tocObserver) tocObserver.disconnect();
+    if (!('IntersectionObserver' in window)) return;
+    tocObserver = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) links.forEach((a, id) => a.classList.toggle('is-current', id === e.target.id));
+      });
+    }, { rootMargin: '-15% 0px -75% 0px' });
+    heads.forEach((h) => tocObserver.observe(h));
+  }
+  // The contents hide while a wide block is on screen.
+  if (toc && 'IntersectionObserver' in window) {
+    const onScreen = new Set();
+    const wide = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) onScreen.add(e.target); else onScreen.delete(e.target); });
+      toc.classList.toggle('is-hidden', onScreen.size > 0);
+    });
+    document.querySelectorAll('.doc-wide').forEach((el) => wide.observe(el));
+  }
+
+  // ---------- 10. Theme and printing ----------
+  const PRINT = {
+    light: { theme: 'light', ui: 'light' },
+    dark: { theme: 'dark', ui: 'dark' },
+    'light-dark-ui': { theme: 'light', ui: 'dark' },
+  };
+  function setTheme(t, remember) {
+    root.dataset.theme = t === 'dark' ? 'dark' : 'light';
+    ui.theme.textContent = root.dataset.theme === 'dark' ? '☀ Light mode' : '☾ Dark mode';
+    if (remember) store.set(THEME_KEY, root.dataset.theme);
+  }
+  setTheme(store.get(THEME_KEY) || root.dataset.theme || 'light', false);
+  ui.theme.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
+  let printTheme = saved.printTheme || root.dataset.printTheme || 'light';
+  if (!PRINT[printTheme]) printTheme = 'light';
+  ui.printSel.value = printTheme;
+  ui.printSel.addEventListener('change', () => { printTheme = ui.printSel.value; saved.printTheme = printTheme; store.set(KEY, saved); });
+  const pageStyle = make('style', 'ed-ui');
+  document.head.appendChild(pageStyle);
+  let screenTheme = null;
+  function beforePrint() {
+    if (editing) commit(editing, false);
+    hideTools();
+    const p = PRINT[printTheme];
+    if (screenTheme === null) screenTheme = root.dataset.theme;
+    root.dataset.theme = p.theme;
+    root.dataset.uiTheme = p.ui;
+    // A dark printout fills the paper edge to edge; a light one keeps normal margins.
+    // In the dark one the padding is repeated on every page, so text never touches the paper edge.
+    pageStyle.textContent = p.theme === 'dark'
+      ? '@page { size: A4; margin: 0; } @media print { body, body.log-open { padding: 14mm 12mm !important; '
+        + '-webkit-box-decoration-break: clone; box-decoration-break: clone; } }'
+      : '@page { size: A4; margin: 14mm 12mm; }';
+  }
+  function afterPrint() {
+    if (screenTheme !== null) root.dataset.theme = screenTheme;
+    screenTheme = null;
+    delete root.dataset.uiTheme;
+  }
+  window.addEventListener('beforeprint', beforePrint);
+  window.addEventListener('afterprint', afterPrint);
+  ui.print.addEventListener('click', () => window.print());
+
+  // ---------- 11. Edit mode and sidebar ----------
+  let editMode = saved.editMode !== false;
+  function setEditMode(on) {
+    editMode = on;
+    document.body.classList.toggle('edit-on', on);
+    ui.mode.checked = on;
+    saved.editMode = on;
+    store.set(KEY, saved);
+    if (!on) { if (editing) commit(editing, false); hideTools(); }
+  }
+  function setLogOpen(open) {
+    document.body.classList.toggle('log-open', open);
+    saved.logOpen = open;
+    store.set(KEY, saved);
+  }
+  ui.mode.addEventListener('change', () => setEditMode(ui.mode.checked));
+  ui.close.addEventListener('click', () => setLogOpen(false));
+  ui.tab.addEventListener('click', () => setLogOpen(true));
+  ui.notes.addEventListener('input', () => { ui.prompt.value = buildPrompt(computeChanges()); persist(); });
+  ui.reset.addEventListener('click', () => {
+    if (!confirm('Undo every change and clear the log?')) return;
+    store.clear(KEY);
+    location.reload();
+  });
+  function copyText(text, button) {
+    const label = button.textContent;
+    const done = () => { button.textContent = 'Copied'; setTimeout(() => { button.textContent = label; }, 1600); };
+    const fallback = () => {
+      const ta = make('textarea');
+      ta.value = text;
+      ta.className = 'ed-ui';
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      ta.remove();
+      if (copied) done();
+      else { ui.prompt.value = text; ui.prompt.closest('details').open = true; ui.prompt.select(); ui.copied.textContent = 'Select the text below and copy it'; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+  ui.copy.addEventListener('click', () => {
+    const text = buildPrompt(computeChanges());
+    // Remember what was handed over, so a later version of the file doesn't offer these changes again.
+    saved.copiedPrompt = text;
+    store.set(KEY, saved);
+    copyText(text, ui.copy);
+  });
+
+  // ---------- 11b. Export the changed document as a new file ----------
+  function suggestVersion(v) {
+    const d = new Date();
+    const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const dated = /^(\d{4}-\d{2}-\d{2})-([a-z]+)$/.exec(v || '');
+    if (dated && dated[1] === today) {
+      const s = dated[2], lastCh = s.slice(-1);
+      return today + '-' + (lastCh === 'z' ? s + 'a' : s.slice(0, -1) + String.fromCharCode(lastCh.charCodeAt(0) + 1));
+    }
+    if (dated || !v) return today + '-a';
+    const num = /^(.*?)(\d+)$/.exec(v);
+    return num ? num[1] + (Number(num[2]) + 1) : v + '-2';
+  }
+  ui.exportVer.value = suggestVersion(VERSION);
+  const ENGINE_ATTRS = ['data-uid', 'data-unit', 'data-cid', 'data-edit', 'data-added', 'data-deleted', 'data-replaces', 'contenteditable'];
+  const ENGINE_CLASSES = ['is-changed', 'is-moved', 'ed-hover', 'is-editing', 'ed-flash', 'is-dragging'];
+  function exportHtml(version) {
+    if (editing) commit(editing, false);
+    const doc = root.cloneNode(true);
+    doc.querySelectorAll('.ed-ui').forEach((n) => n.remove());
+    const m = doc.querySelector('main');
+    m.querySelectorAll('[data-deleted]').forEach((n) => n.remove());
+    // Moved and added blocks lose their line breaks; give each block its own line again.
+    m.querySelectorAll('[data-unit]').forEach((u) => {
+      const prev = u.previousSibling;
+      if (!prev || prev.nodeType !== 3 || !/\n/.test(prev.nodeValue)) u.before(document.createTextNode('\n'));
+    });
+    const t = doc.querySelector('nav.doc-toc');
+    if (t) t.textContent = '';
+    doc.querySelectorAll('*').forEach((n) => {
+      ENGINE_ATTRS.forEach((a) => n.removeAttribute(a));
+      ENGINE_CLASSES.forEach((c) => n.classList.remove(c));
+      if (n.getAttribute('class') === '') n.removeAttribute('class');
+    });
+    if (initialTheme) doc.setAttribute('data-theme', initialTheme); else doc.removeAttribute('data-theme');
+    doc.removeAttribute('data-ui-theme');
+    const body = doc.querySelector('body');
+    if (initialBodyClass) body.className = initialBodyClass; else body.removeAttribute('class');
+    let vm = doc.querySelector('meta[name="doc-version"]');
+    if (!vm) { vm = make('meta'); vm.setAttribute('name', 'doc-version'); doc.querySelector('head').appendChild(vm); }
+    vm.setAttribute('content', version);
+    return '<!doctype html>\n' + doc.outerHTML + '\n';
+  }
+  async function saveExport() {
+    const version = ui.exportVer.value.trim() || suggestVersion(VERSION);
+    if (version === VERSION && !confirm('The new file will have the same version as this one, so changes saved in this browser would be applied to it again. Export anyway?')) return;
+    const html = exportHtml(version);
+    const name = FILE.split('/').pop();
+    const finish = (how) => {
+      saved.exportedAs = version;
+      store.set(KEY, saved);
+      ui.exported.textContent = how + ' as version ' + version + '. Open the new file to keep working: these changes are part of it, and this page\'s saved changes won\'t be offered again.';
+    };
+    if (window.showSaveFilePicker) {
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'HTML document', accept: { 'text/html': ['.html'] } }] });
+        const out = await handle.createWritable();
+        await out.write(html);
+        await out.close();
+        finish('Saved');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    const a = make('a');
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    a.download = name;
+    a.className = 'ed-ui';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    finish('Downloaded');
+  }
+  ui.export.addEventListener('click', () => { saveExport(); });
+
+  // ---------- 12. Click to edit ----------
+  let editing = null, editStart = '', retyping = false;
+  function placeCaret(el, x, y) {
+    let r = null;
+    if (x !== undefined && document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+    else if (x !== undefined && document.caretPositionFromPoint) {
+      const p = document.caretPositionFromPoint(x, y);
+      if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); }
+    }
+    if (!r || !el.contains(r.startContainer)) { r = document.createRange(); r.selectNodeContents(el); r.collapse(false); }
+    r.collapse(true);
+    const s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+  function startEdit(el, x, y) {
+    if (editing && editing !== el) commit(editing, false);
+    editing = el;
+    editStart = el.innerHTML;
+    el.contentEditable = 'true';
+    el.classList.add('is-editing');
+    el.focus();
+    placeCaret(el, x, y);
+    positionEditUi(el);
+  }
+  function positionEditUi(el) {
+    const r = el.getBoundingClientRect();
+    ui.hint.textContent = BREAK_TAGS.has(el.tagName)
+      ? 'Enter for a new line · Ctrl+Enter or click away to save · Esc to cancel'
+      : 'Enter or click away to save · Esc to cancel';
+    ui.hint.style.display = 'block';
+    ui.hint.style.left = (r.left + window.scrollX) + 'px';
+    ui.hint.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    // Lists can be made from a paragraph in a section, or switched from a list item.
+    const listable = el.tagName === 'LI' || (el.tagName === 'P' && el.dataset.unit === 'block');
+    ui.fmtButtons.ul.hidden = ui.fmtButtons.ol.hidden = !listable;
+    ui.fmtButtons.indent.hidden = ui.fmtButtons.outdent.hidden = !canIndent(el);
+    ui.fmt.style.display = 'flex';
+    ui.fmt.style.left = (r.left + window.scrollX) + 'px';
+    ui.fmt.style.top = (r.top + window.scrollY - 40) + 'px';
+    updateFormatState();
+  }
+  function updateFormatState() {
+    if (!editing) return;
+    ['bold', 'italic', 'underline'].forEach((cmd) => {
+      let on = false;
+      try { on = document.queryCommandState(cmd); } catch (e) { on = false; }
+      ui.fmtButtons[cmd].classList.toggle('is-on', on);
+    });
+    const list = editing.tagName === 'LI' ? editing.parentElement.tagName : '';
+    ui.fmtButtons.ul.classList.toggle('is-on', list === 'UL');
+    ui.fmtButtons.ol.classList.toggle('is-on', list === 'OL');
+    ui.fmtButtons.ul.title = list === 'UL' ? 'Remove the bullet (the text stays indented)' : 'Bulleted list';
+    ui.fmtButtons.ol.title = list === 'OL' ? 'Remove the number (the text stays indented)' : 'Numbered list';
+    if (canIndent(editing)) {
+      const n = indentOf(editing);
+      ui.fmtButtons.outdent.disabled = n <= 0;
+      ui.fmtButtons.indent.disabled = n >= maxIndentFor(editing);
+    }
+  }
+  // A list item can go at most one level deeper than the item before it; the first item can't be indented.
+  function maxIndentFor(el) {
+    if (el.tagName !== 'LI') return MAX_INDENT.P;
+    let prev = el.previousElementSibling;
+    while (prev && (prev.tagName !== 'LI' || !notDeleted(prev))) prev = prev.previousElementSibling;
+    return prev ? Math.min(MAX_INDENT.LI, indentOf(prev) + 1) : 0;
+  }
+  function indentAction(step) {
+    const el = editing;
+    if (!el || !canIndent(el)) return;
+    const now = indentOf(el);
+    const n = step > 0 ? Math.min(maxIndentFor(el), now + 1) : Math.max(0, now - 1);
+    if (step > 0 ? n <= now : n >= now) return;
+    setIndent(el, n);
+    changed();
+    positionEditUi(el);
+  }
+  document.addEventListener('selectionchange', updateFormatState);
+  // Keep the text selected while a toolbar button is pressed.
+  ui.fmt.addEventListener('mousedown', (e) => e.preventDefault());
+  ui.fmt.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !editing) return;
+    const cmd = b.dataset.cmd;
+    if (cmd === 'ul' || cmd === 'ol') listAction(cmd);
+    else if (cmd === 'indent' || cmd === 'outdent') indentAction(cmd === 'indent' ? 1 : -1);
+    else { try { document.execCommand(cmd, false, null); } catch (err) { /* unsupported */ } updateFormatState(); }
+  });
+  function listAction(tag) {
+    const el = editing;
+    if (!el) return;
+    if (el.tagName === 'LI') {
+      // Pressing the list's own button again takes the item out of the list.
+      if (el.parentElement.tagName.toLowerCase() === tag) { listItemToParagraph(el); return; }
+      retyping = true;
+      retype(el.parentElement, tag);
+      retyping = false;
+      el.focus();
+      placeCaret(el);
+      changed();
+      positionEditUi(el);
+      return;
+    }
+    if (el.tagName !== 'P' || el.dataset.unit !== 'block') return;
+    paragraphToList(el, tag);
+  }
+  // Stop editing an element that is about to be replaced, and return its tidied text.
+  function releaseEdit(el) {
+    normalizeInline(el);
+    editing = null;
+    el.removeAttribute('contenteditable');
+    el.classList.remove('is-editing');
+    return el.innerHTML;
+  }
+  // Mark an original element as replaced: it keeps its original text so the prompt can name it.
+  function retire(el) {
+    el.innerHTML = orig.html[el.dataset.uid] !== undefined ? orig.html[el.dataset.uid] : el.innerHTML;
+    setIndent(el, origIndent(el));
+    el.dataset.deleted = '';
+  }
+  // Turn a paragraph into a list item. It joins a list of the same kind right before or after it,
+  // otherwise it starts a new list. Its indent becomes the item's level (one less, since a list is already indented).
+  function paragraphToList(p, tag) {
+    const html = releaseEdit(p);
+    const level = Math.max(0, Math.min(MAX_INDENT.LI, indentOf(p) - 1));
+    const T = tag.toUpperCase();
+    const sameList = (l) => !!l && l.tagName === T && l.dataset.unit === 'block';
+    const prev = besideOf(p, 'previousElementSibling'), next = besideOf(p, 'nextElementSibling');
+    const joins = sameList(prev) || sameList(next);
+    let was = isAdded(p) && p.dataset.replaces ? find(p.dataset.replaces) : null;
+    let li;
+    if (was && (was.tagName === 'UL' || was.tagName === 'OL') && !notDeleted(was)) {
+      // The paragraph was made from a whole list: bring that list back.
+      delete was.dataset.deleted;
+      p.before(was);
+      if (was.tagName !== T) { retyping = true; was = retype(was, tag); retyping = false; }
+      li = unitsOf(was).find(notDeleted);
+      if (!li) { li = newEl('li'); was.appendChild(li); }
+      removeAdded(p);
+    } else {
+      if (was && was.tagName === 'LI' && !notDeleted(was) && joins) { li = was; delete li.dataset.deleted; }
+      else li = newEl('li', !isAdded(p) && joins ? { replaces: p.dataset.uid } : null);
+      if (sameList(prev)) {
+        prev.appendChild(li);
+        // Joining two lists split by this paragraph earlier: put them back together.
+        if (sameList(next) && isAdded(next) && !next.dataset.replaces) {
+          Array.from(next.children).filter((n) => n.tagName === 'LI').forEach((n) => prev.appendChild(n));
+          removeAdded(next);
+        }
+      } else if (sameList(next)) insertFirst(next, li);
+      else {
+        const list = newEl(tag, isAdded(p) ? null : { replaces: p.dataset.uid });
+        list.appendChild(li);
+        p.after(list);
+      }
+      if (isAdded(p)) removeAdded(p); else retire(p);
+    }
+    li.innerHTML = html;
+    setIndent(li, level);
+    classifyAll(false);
+    changed();
+    startEdit(li);
+  }
+  // Take a list item out of its list as a paragraph that stays indented. Items after it move to a new list after the paragraph.
+  function listItemToParagraph(li) {
+    const list = li.parentElement;
+    if (list.dataset.unit !== 'block') return;
+    const html = releaseEdit(li);
+    const level = Math.min(MAX_INDENT.P, indentOf(li) + 1);
+    const live = unitsOf(list).filter((u) => notDeleted(u) && u !== li);
+    const before = live.filter((u) => u.compareDocumentPosition(li) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const liOrig = !isAdded(li);
+    let p;
+    if (!live.length) {
+      // Nothing else is left in the list.
+      const was = isAdded(list) && list.dataset.replaces ? find(list.dataset.replaces) : null;
+      if (was && was.tagName === 'P' && !notDeleted(was)) {
+        // The list was made from this paragraph: bring the paragraph back.
+        p = was;
+        delete p.dataset.deleted;
+        list.before(p);
+        removeAdded(list);
+      } else if (isAdded(list)) {
+        p = newEl('p', liOrig ? { replaces: li.dataset.uid } : null);
+        list.before(p);
+        if (liOrig) retire(li);
+        removeAdded(list);
+      } else {
+        // An original list with nothing else in it: the paragraph replaces the whole list.
+        p = newEl('p', { replaces: list.dataset.uid });
+        list.before(p);
+        if (!liOrig) li.remove();
+        list.dataset.deleted = '';
+      }
+    } else {
+      p = newEl('p', liOrig ? { replaces: li.dataset.uid } : null);
+      if (!before.length) list.before(p);
+      else {
+        list.after(p);
+        if (live.length > before.length) {
+          const tail = newEl(list.tagName.toLowerCase());
+          // Every item after this one moves, deleted ones too, so the order is kept.
+          let n = li.nextElementSibling;
+          while (n) { const nx = n.nextElementSibling; if (n.tagName === 'LI') tail.appendChild(n); n = nx; }
+          p.after(tail);
+        }
+      }
+      if (liOrig) retire(li); else li.remove();
+    }
+    p.innerHTML = html;
+    setIndent(p, level);
+    classifyAll(false);
+    changed();
+    startEdit(p);
+  }
+  function commit(el, cancel) {
+    if (editing !== el) return;
+    editing = null;
+    el.removeAttribute('contenteditable');
+    el.classList.remove('is-editing');
+    ui.hint.style.display = 'none';
+    ui.fmt.style.display = 'none';
+    if (cancel) { el.innerHTML = editStart; changed(); return; }
+    normalizeInline(el);
+    const o = orig.html[el.dataset.uid], t = txt(el), now = canon(el.innerHTML);
+    if (o !== undefined && now === canon(o)) el.innerHTML = o;
+    else if (now === canon(editStart)) el.innerHTML = editStart;
+    else if (!t) el.innerHTML = '';
+    // Clearing all of a block's text deletes the block.
+    if (!t && el.dataset.unit) {
+      if (isAdded(el)) { removeAdded(el); } else { el.innerHTML = o !== undefined ? o : editStart; el.dataset.deleted = ''; }
+    }
+    changed();
+  }
+  main.addEventListener('click', (e) => {
+    if (!editMode) return;
+    const el = e.target.closest('[data-edit]');
+    if (!el || !main.contains(el) || el === editing) return;
+    e.preventDefault();
+    startEdit(el, e.clientX, e.clientY);
+  });
+  main.addEventListener('keydown', (e) => {
+    if (!editing) return;
+    const el = editing;
+    if (e.key === 'Escape') { e.preventDefault(); commit(el, true); el.blur(); }
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || !BREAK_TAGS.has(el.tagName))) { e.preventDefault(); commit(el, false); el.blur(); }
+    else if (e.key === 'Enter') { e.preventDefault(); insertAtCaret(el, [document.createElement('br')]); }
+    else if (e.key === 'Tab' && canIndent(el) && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); indentAction(e.shiftKey ? -1 : 1); }
+    // Ctrl+B, I and U are left to the browser and tidied on save.
+  });
+  // Put text and line breaks at the caret. A break with nothing after it shows no new line,
+  // so a spare one goes at the end; saving removes it.
+  function insertAtCaret(el, nodes) {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || !nodes.length) return false;
+    const r = sel.getRangeAt(0);
+    if (!el.contains(r.commonAncestorContainer)) return false;
+    r.deleteContents();
+    const last = nodes[nodes.length - 1];
+    const frag = document.createDocumentFragment();
+    nodes.forEach((n) => frag.appendChild(n));
+    r.insertNode(frag);
+    if (last.nodeName === 'BR') {
+      const rest = document.createRange();
+      rest.setStartAfter(last);
+      rest.setEnd(el, el.childNodes.length);
+      if (!rest.toString() && !rest.cloneContents().querySelector('br')) el.appendChild(document.createElement('br'));
+    }
+    const caret = document.createRange();
+    caret.setStartAfter(last);
+    caret.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(caret);
+    return true;
+  }
+  main.addEventListener('paste', (e) => {
+    if (!editing) return;
+    e.preventDefault();
+    const raw = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\r\n?/g, '\n');
+    if (BREAK_TAGS.has(editing.tagName) && /\n/.test(raw.trim())) {
+      // Keep the pasted line breaks (empty lines too); drop breaks at the very start and end.
+      const nodes = [];
+      raw.trim().split('\n').forEach((line, i) => {
+        if (i) nodes.push(document.createElement('br'));
+        const t = line.trim();
+        if (t) nodes.push(document.createTextNode(t));
+      });
+      insertAtCaret(editing, nodes);
+      return;
+    }
+    const text = raw.replace(/\s*\n\s*/g, ' ');
+    if (!document.execCommand || !document.execCommand('insertText', false, text)) {
+      const s = window.getSelection();
+      if (s.rangeCount) { const r = s.getRangeAt(0); r.deleteContents(); r.insertNode(document.createTextNode(text)); r.collapse(false); }
+    }
+  });
+  main.addEventListener('focusout', (e) => { if (editing && e.target === editing && !retyping) commit(editing, false); });
+
+  // ---------- 13. Hover tools ----------
+  let hoverUnit = null, pendingUnit = null, hoverTimer = null, hideTimer = null, dragEl = null;
+  function setHover(u) {
+    if (hoverUnit) hoverUnit.classList.remove('ed-hover');
+    hoverUnit = u;
+    if (!u) { ui.tools.style.display = 'none'; closeMenu(); return; }
+    u.classList.add('ed-hover');
+    const r = u.getBoundingClientRect();
+    const mainLeft = main.getBoundingClientRect().left;
+    ui.tools.style.display = 'flex';
+    ui.tools.style.left = (Math.max(2, Math.min(mainLeft, r.left) - 38) + window.scrollX) + 'px';
+    ui.tools.style.top = (r.top + window.scrollY) + 'px';
+    const name = kindName(u);
+    ui.grip.title = 'Drag to move this ' + name;
+    ui.add.title = 'Add after this ' + name;
+    ui.del.title = 'Delete this ' + name;
+  }
+  function hideTools() { clearTimeout(hoverTimer); pendingUnit = null; setHover(null); }
+  const menuOpen = () => ui.menu.style.display === 'block';
+  function closeMenu() { ui.menu.style.display = 'none'; ui.menu.textContent = ''; }
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { if (!dragEl && !menuOpen()) setHover(null); }, 700);
+  }
+  main.addEventListener('mousemove', (e) => {
+    if (!editMode || dragEl || menuOpen()) return;
+    clearTimeout(hideTimer);
+    const u = e.target.closest('[data-unit]');
+    if (u === pendingUnit) return;
+    pendingUnit = u;
+    clearTimeout(hoverTimer);
+    // A short delay lets the pointer travel to the tools without switching blocks on the way.
+    hoverTimer = setTimeout(() => setHover(u), hoverUnit ? 220 : 0);
+  });
+  main.addEventListener('mouseleave', () => { clearTimeout(hoverTimer); pendingUnit = null; scheduleHide(); });
+  ui.tools.addEventListener('mouseenter', () => { clearTimeout(hideTimer); clearTimeout(hoverTimer); pendingUnit = hoverUnit; });
+  ui.tools.addEventListener('mouseleave', scheduleHide);
+  ui.menu.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+  window.addEventListener('resize', hideTools);
+  ui.del.addEventListener('click', () => { if (hoverUnit) deleteUnit(hoverUnit); });
+  ui.add.addEventListener('click', () => {
+    if (!hoverUnit) return;
+    const ref = hoverUnit, options = ADD_OPTIONS[ref.dataset.unit] || [];
+    if (options.length === 1) { addAfter(ref, options[0][0]); return; }
+    closeMenu();
+    ui.menu.appendChild(make('div', 'ed-menu-title', 'Add after this ' + kindName(ref)));
+    options.forEach(([tag, text]) => {
+      const b = make('button', '', text);
+      b.type = 'button';
+      b.addEventListener('click', () => { closeMenu(); addAfter(ref, tag); });
+      ui.menu.appendChild(b);
+    });
+    const r = ui.add.getBoundingClientRect();
+    ui.menu.style.display = 'block';
+    ui.menu.style.left = (r.right + window.scrollX + 6) + 'px';
+    ui.menu.style.top = (r.top + window.scrollY) + 'px';
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (menuOpen() && !ui.menu.contains(e.target) && e.target !== ui.add) { closeMenu(); scheduleHide(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) closeMenu(); });
+
+  // ---------- 14. Drag to move ----------
+  function findDrop(e) {
+    const kind = dragEl.dataset.unit;
+    const t = e.target instanceof Element ? e.target : e.target.parentElement;
+    if (!t || !main.contains(t)) return null;
+    let u = t.closest('[data-unit]');
+    while (u) {
+      if (u === dragEl || dragEl.contains(u)) return null;
+      if (u.dataset.unit === kind) {
+        if (kind === 'tr' && u.parentElement !== dragEl.parentElement) return null;
+        const r = u.getBoundingClientRect();
+        return { target: u, before: e.clientY < r.top + r.height / 2, rect: r };
+      }
+      if (kind === 'block' && u.dataset.unit === 'section') {
+        const h = u.querySelector(':scope > h2'), hr = h.getBoundingClientRect();
+        const list = unitsOf(u).filter((x) => x !== dragEl && notDeleted(x));
+        if (e.clientY <= hr.bottom || !list.length) return { container: u, rect: hr, lineAt: hr.bottom + 4 };
+        const last = list[list.length - 1], lr = last.getBoundingClientRect();
+        if (e.clientY > lr.bottom) return { target: last, before: false, rect: lr };
+        return null;
+      }
+      u = u.parentElement ? u.parentElement.closest('[data-unit]') : null;
+    }
+    return null;
+  }
+  function showDrop(plan) {
+    const r = plan.rect;
+    const y = plan.lineAt !== undefined ? plan.lineAt : (plan.before ? r.top - 5 : r.bottom + 3);
+    ui.drop.style.display = 'block';
+    ui.drop.style.left = (r.left + window.scrollX) + 'px';
+    ui.drop.style.width = r.width + 'px';
+    ui.drop.style.top = (y + window.scrollY) + 'px';
+  }
+  function endDrag() {
+    if (dragEl) dragEl.classList.remove('is-dragging');
+    dragEl = null;
+    ui.drop.style.display = 'none';
+  }
+  ui.grip.addEventListener('dragstart', (e) => {
+    if (!hoverUnit || !editMode) { e.preventDefault(); return; }
+    dragEl = hoverUnit;
+    closeMenu();
+    if (editing) commit(editing, false);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');
+    try { e.dataTransfer.setDragImage(dragEl, 16, 16); } catch (err) { /* default drag image */ }
+    requestAnimationFrame(() => { if (dragEl) dragEl.classList.add('is-dragging'); });
+  });
+  ui.grip.addEventListener('dragend', () => { endDrag(); hideTools(); });
+  document.addEventListener('dragover', (e) => {
+    if (!dragEl) return;
+    const plan = findDrop(e);
+    if (plan) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; showDrop(plan); }
+    else ui.drop.style.display = 'none';
+  });
+  document.addEventListener('drop', (e) => {
+    if (!dragEl) return;
+    e.preventDefault();
+    const plan = findDrop(e), el = dragEl;
+    endDrag();
+    if (!plan) return;
+    if (plan.container) insertFirst(plan.container, el);
+    else if (plan.before) plan.target.before(el);
+    else plan.target.after(el);
+    changed();
+  });
+
+  // ---------- 15. Start ----------
+  setEditMode(editMode);
+  setLogOpen(saved.logOpen === null || saved.logOpen === undefined ? window.innerWidth > 1100 : saved.logOpen);
+  buildToc();
+  renderLog();
+  // A small hook for scripted checks; the page itself never needs it.
+  window.editableDoc = {
+    changes: computeChanges, prompt: () => buildPrompt(computeChanges()), refresh: changed, addAfter, deleteUnit, startEdit,
+    commit: () => editing && commit(editing, false), listAction, indentAction, exportHtml, suggestVersion, version: VERSION,
+  };
+})();
+/* ==== END EDITABLE-DOC ENGINE: script ==== */
+</script>
+</body>
+</html>

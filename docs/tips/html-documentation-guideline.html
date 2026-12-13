@@ -73,6 +73,7 @@ pre code { background: none; padding: 0; font: inherit; }
   <li>Demos, animations and diagrams are included when the user asks for them.</li>
   <li>A demo goes wide when it needs the room, and stays wide on a small screen.</li>
   <li>While wide blocks hide the table of contents, a small contents button at the far left of the window brings it back on demand.</li>
+  <li>A demo's controls (steps, Back, Show me, Play all, Start again) stay in view: they stick to the top of the window while the demo is on screen, and don't scroll sideways with it. The step's narration sits in the same bar, as one line that opens for a few seconds at each step and stays open on a click.</li>
   <li>Every table has a sticky header, so its column names stay in view while its rows scroll.</li>
 </ul>
 
@@ -208,6 +209,91 @@ document.addEventListener('click', (e) =&gt; { if (!panel.hidden &amp;&amp; !pan
 new MutationObserver(sync).observe(nav, { attributes: true, attributeFilter: ['class'] });
 narrow.addEventListener('change', sync);
 sync();</code></pre>
+
+<h3>6.5 Demo controls stay in view</h3>
+<p>A tall demo, or one wider than the window, pushes its own buttons out of sight: the reader scrolls down to the mock and the step buttons have gone off the top, or scrolls sideways and they slide away to the left. So the controls never scroll away while the demo is on screen.</p>
+<ol>
+  <li><strong>What stays.</strong> Every row of controls: the alternatives, the numbered steps, Back, Show me, Play all and Start again. The title, the hint, the mock and the step text scroll as usual.</li>
+  <li><strong>Where.</strong> Pinned to the top of the window, from the moment the demo's top scrolls past it until its bottom does. Then they leave with the demo. This works the same on a phone and on a wide screen, so there is no second layout to keep right.</li>
+  <li><strong>Not sideways.</strong> The controls sit outside the box that scrolls sideways, so a wide demo scrolled to the right keeps them where they are.</li>
+  <li><strong>Opaque, with a line under them.</strong> The bar has the demo's background, so the mock doesn't show through it as it scrolls under.</li>
+  <li><strong>The step's narration goes with them.</strong> The bar ends with a box that shows the step's title and the start of its text on one line. When the step changes (a click, Show me, Play all) the box opens for about 5 seconds, over the top of the mock, with the whole text and its "why" line, then folds back to one line. A click on it keeps it open across steps; a second click, Escape or a click elsewhere closes it. The step text under or beside the mock stays as well, for reading at leisure. The box copies that text, so the demo's code writes it once.</li>
+</ol>
+<p>A sticky element only sticks inside its nearest scrolling ancestor, and <code>overflow-x: auto</code> on the wide figure counts as one (§7.3). So the figure stops scrolling, a box inside it scrolls sideways instead, and the controls go between the two. The script does the moving, so demos are written as before:</p>
+<pre><code>&lt;figure class="doc-wide"&gt;                      &lt;!-- after the script: --&gt;
+  &lt;div class="doc-wide-in demo"&gt;                  &lt;!-- figure.doc-wide.has-ctl --&gt;
+    &lt;p class="demo-title"&gt;…&lt;/p&gt;                   &lt;!--   .demo-title, .demo-hint --&gt;
+    &lt;p class="demo-hint"&gt;…&lt;/p&gt;                    &lt;!--   .demo-ctl   (sticky: the .row elements) --&gt;
+    &lt;div class="row"&gt;…steps and buttons…&lt;/div&gt;    &lt;!--   .doc-wide-scroll (sideways) --&gt;
+    …the mock and the step text…                  &lt;!--     .doc-wide-in.demo --&gt;
+  &lt;/div&gt;
+&lt;/figure&gt;</code></pre>
+<pre><code>.doc-wide.has-ctl { overflow: visible;                         /* the figure no longer scrolls… */
+                     border: 1px solid var(--line); border-radius: 10px; background: var(--soft); padding: 14px 16px 16px; }
+.has-ctl &gt; .doc-wide-scroll { overflow-x: auto; }             /* …this inner box does */
+.has-ctl .demo     { border: 0; border-radius: 0; background: none; padding: 0; }   /* the figure is the box now */
+.has-ctl &gt; .demo-ctl { position: sticky; top: 0; z-index: 30; /* the controls bar */
+                     background: var(--soft); margin: 0 -16px 14px; padding: 10px 16px 0; border-bottom: 1px solid var(--line); }</code></pre>
+<pre><code>// After the demos are built. A demo is .demo inside figure.doc-wide, with its controls in .row elements.
+document.querySelectorAll('main &gt; figure.doc-wide').forEach((fig) =&gt; {
+  const demo = fig.querySelector('.demo');
+  const rows = demo ? demo.querySelectorAll(':scope &gt; .row') : [];
+  if (!rows.length) return;
+  const head = demo.querySelectorAll(':scope &gt; .demo-title, :scope &gt; .demo-hint');
+  const bar = document.createElement('div');
+  bar.className = 'demo demo-ctl';          // keeps the .demo button styles
+  bar.append(...rows);                      // moved, so their click handlers come along
+  const scroll = document.createElement('div');
+  scroll.className = 'doc-wide-scroll';
+  scroll.append(...fig.childNodes);
+  fig.append(...head, bar, scroll);
+  fig.classList.add('has-ctl');
+  // The step's narration, at the top: one line in the bar, opened for a few seconds when the step
+  // changes, kept open by a click (a second click, Escape or a click elsewhere closes it).
+  const panel = demo.querySelector('.step-panel');
+  if (panel) {
+    const say = document.createElement('div');
+    say.className = 'demo-say';
+    say.innerHTML = '&lt;button type="button" aria-expanded="false"&gt;&lt;span class="one"&gt;&lt;/span&gt;&lt;span class="arr"&gt;▾&lt;/span&gt;&lt;/button&gt;&lt;div class="full" role="note"&gt;&lt;/div&gt;';
+    rows[rows.length - 1].append(say);
+    const btn = say.firstChild, one = say.querySelector('.one'), full = say.querySelector('.full');
+    let pinned = false, timer = null, queued = false, ready = false;
+    const open = (on) =&gt; { say.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', String(on)); };
+    const read = () =&gt; {
+      queued = false;
+      const count = panel.querySelector('.count'), h = panel.querySelector('h4'), why = panel.querySelector('.why');
+      const text = [...panel.querySelectorAll('p')].filter((p) =&gt; p !== count &amp;&amp; p !== why).map((p) =&gt; p.textContent).join(' ');
+      const w = why &amp;&amp; why.textContent.trim() &amp;&amp; getComputedStyle(why).display !== 'none' ? why.textContent : '';
+      const e = (s) =&gt; s.replace(/[&amp;&lt;&gt;]/g, (c) =&gt; ({ '&amp;': '&amp;amp;', '&lt;': '&amp;lt;', '&gt;': '&amp;gt;' })[c]);
+      one.innerHTML = '&lt;b&gt;' + e(h ? h.textContent : '') + '&lt;/b&gt;' + e(text);
+      full.innerHTML = (count ? '&lt;span class="c"&gt;' + e(count.textContent) + '&lt;/span&gt;' : '') + '&lt;b&gt;' + e(h ? h.textContent : '') + '&lt;/b&gt;&lt;p&gt;' + e(text) + '&lt;/p&gt;' + (w ? '&lt;p class="w"&gt;' + e(w) + '&lt;/p&gt;' : '');
+      if (!ready || pinned) return;
+      open(true);
+      clearTimeout(timer);
+      timer = setTimeout(() =&gt; { if (!pinned) open(false); }, 5000);
+    };
+    new MutationObserver(() =&gt; { if (!queued) { queued = true; requestAnimationFrame(read); } })
+      .observe(panel, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    read();
+    ready = true;
+    btn.addEventListener('click', () =&gt; { clearTimeout(timer); pinned = !pinned; open(pinned); });
+    document.addEventListener('click', (ev) =&gt; { if (!say.contains(ev.target) &amp;&amp; !bar.contains(ev.target)) { pinned = false; open(false); } });
+    document.addEventListener('keydown', (ev) =&gt; { if (ev.key === 'Escape' &amp;&amp; say.classList.contains('is-open')) { pinned = false; open(false); } });
+  }
+});</code></pre>
+<pre><code>.demo-say { position: relative; flex: 1 1 300px; min-width: 240px; align-self: stretch; display: flex; }
+.demo-say &gt; button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; font: 14px/1.3 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.demo-say &gt; button:hover, .demo-say.is-open &gt; button { border-color: var(--accent); }
+.demo-say .one { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.demo-say .one b { color: var(--fg); margin-right: 6px; }
+.demo-say .arr { color: var(--muted); flex: none; }
+.demo-say .full { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 31; background: var(--bg); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, .45); font-size: 14.5px; line-height: 1.5; }
+.demo-say.is-open .full { display: block; }
+.demo-say .full .c { color: var(--muted); font-size: 13px; }
+.demo-say .full b { display: block; margin: 2px 0 4px; }
+.demo-say .full p { margin: 0 0 6px; }
+.demo-say .full .w { color: var(--muted); border-left: 3px solid var(--accent); padding-left: 10px; margin: 0; }</code></pre>
+<p>Things to check: scroll down through the demo and the controls stay at the top; scroll it sideways and they don't move; click a step while they are pinned and the mock changes; the narration box opens for a few seconds at each step, also during Play all, and stays open after a click; and on a narrow screen the rows wrap without covering more than about a third of the window. A demo whose controls are built by script is moved after it is built, so run this last.</p>
 
 <h2 id="tables">7. Tables</h2>
 <h3>7.1 The rule</h3>

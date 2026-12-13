@@ -67,7 +67,7 @@ th { color: var(--muted); font-weight: 600; }
   <li>Plans live under <code>docs/plans/</code>, in a folder that says what state they are in: active, implemented, archived or deferred.</li>
   <li>A plan file is named <code>&lt;yyyy-mm-dd&gt;-n&lt;index&gt;-&lt;plan name&gt;</code>, with no spaces or special characters. Plans named before the four-digit year keep their <code>yy-mm-dd</code> names.</li>
   <li>How a document looks and is laid out comes from the <a href="html-documentation-guideline.html">HTML documentation guideline</a>. Plans with screens have interactive demos (§4.1). The editable document format is used only when the user asks for it (§4.2).</li>
-  <li>The agent does not test its work live. The operator tests by hand.</li>
+  <li>The agent does not test its work live, unless the operator asks for it. The operator tests by hand.</li>
   <li><code>CLAUDE.md</code> and <code>AGENTS.md</code> mirror each other.</li>
 </ul>
 
@@ -113,14 +113,16 @@ th { color: var(--muted); font-weight: 600; }
 <p>The guideline is the source. Where this list and the guideline differ, follow the guideline.</p>
 <p>Steps in guides, runbooks and procedures also get a short descriptive name, such as <strong>Set GitHub secrets</strong>. See the <a href="step-naming-guideline.html">step naming guideline</a>.</p>
 <p>Screens and user documentation never show plan references, section numbers or code names (field keys, table names, raw status values). See the <a href="internal-names-guideline.html">internal names guideline</a>.</p>
+<p>Small changes found while using a project (tweaks) are collected in a numbered tweaks document and built together. See the <a href="tweaks-guideline.html">project tweaks guideline</a>.</p>
 <h3>4.1 Plans with screens</h3>
 <ul>
   <li>Plans that propose or change screens carry <strong>interactive demos</strong>: a mock phone or computer that the reader taps through, with Show me, Play all, Back and Start again. Static pictures alone are not enough.</li>
+  <li>A demo's controls stay in view while it is on screen: they stick to the top of the window and don't scroll sideways with a wide demo (<a href="html-documentation-guideline.html#wide">HTML documentation guideline §6.5</a>).</li>
   <li>Build them with the project's demo kit where it has one (for example a page builder shared with the user guides), and run its checks. They must end with no problems.</li>
 </ul>
 <h3>4.2 Editable documents only on demand</h3>
 <ul>
-  <li>The editable document format (click to edit, change log, export) is used <strong>only when the user asks for it</strong> for a specific document.</li>
+  <li>The <a href="editable-documentation-guideline.html">editable document format</a> (click to edit, change log, export) is used <strong>only when the user asks for it</strong> for a specific document.</li>
   <li>Never use it by default, for plans or any other document.</li>
 </ul>
 <p>Documents are written as files in the repository. They are not published anywhere else.</p>
@@ -133,6 +135,7 @@ th { color: var(--muted); font-weight: 600; }
   <li>Checks at the level of the code are fine: reading the code back, a syntax check, a linter, existing unit tests.</li>
   <li>In the final message, say what was checked and what was left for the operator to test.</li>
 </ul>
+<p><strong>Unless the operator asks.</strong> When the operator asks for a live step in a request (for example &ldquo;run it and take a screenshot&rdquo; or &ldquo;try one real call to the service&rdquo;), the agent does just that step. The request covers that task only, not later ones. A call that costs money still shows its estimate and waits for the operator's yes.</p>
 
 <h2 id="mirror">6. Agent instruction files</h2>
 <ul>
