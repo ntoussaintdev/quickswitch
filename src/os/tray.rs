@@ -14,6 +14,10 @@ const ICON_32: &[u8] = include_bytes!("../../resources/icon_32.rgba");
 
 pub struct Tray {
     icon: TrayIcon,
+    menu: Menu,
+    /// "Install update …", in the menu only while an update is ready.
+    update_item: MenuItem,
+    update_shown: bool,
     open_item: MenuItem,
     startup_item: CheckMenuItem,
     browser_tabs_item: CheckMenuItem,
@@ -38,6 +42,7 @@ impl Tray {
         let browser_tabs_item = CheckMenuItem::new("Search browser tabs", true, browser_tabs, None);
         let web_search_item = CheckMenuItem::new("Web search in results", true, web_search, None);
         let exit_item = MenuItem::new("Exit QuickSwitch", true, None);
+        let update_item = MenuItem::new("Install update", true, None);
 
         let menu = Menu::new();
         menu.append_items(&[
@@ -51,6 +56,7 @@ impl Tray {
         ])
         .map_err(|e| e.to_string())?;
 
+        let update_id: MenuId = update_item.id().clone();
         let shortcut_id: MenuId = shortcut_item.id().clone();
         let browser_tabs_id: MenuId = browser_tabs_item.id().clone();
         let web_search_id: MenuId = web_search_item.id().clone();
@@ -71,6 +77,8 @@ impl Tray {
                 menu_sender.send(AppCommand::ToggleWebSearch);
             } else if event.id == browser_tabs_id {
                 menu_sender.send(AppCommand::ToggleBrowserTabs);
+            } else if event.id == update_id {
+                menu_sender.send(AppCommand::InstallUpdate);
             } else if event.id == exit_id {
                 menu_sender.send(AppCommand::Exit);
             }
@@ -92,13 +100,16 @@ impl Tray {
         let tray = TrayIconBuilder::new()
             .with_icon(icon)
             .with_tooltip(tooltip(hotkey_label))
-            .with_menu(Box::new(menu))
+            .with_menu(Box::new(menu.clone()))
             .with_menu_on_left_click(false)
             .build()
             .map_err(|e| e.to_string())?;
 
         Ok(Tray {
             icon: tray,
+            menu,
+            update_item,
+            update_shown: false,
             open_item,
             startup_item,
             browser_tabs_item,
@@ -123,6 +134,23 @@ impl Tray {
     pub fn set_hotkey_label(&self, hotkey_label: &str) {
         self.open_item.set_text(open_label(hotkey_label));
         self.set_tooltip(&tooltip(hotkey_label));
+    }
+
+    /// Show "Install update <version>" above the separator, or remove it.
+    pub fn set_update(&mut self, version: Option<&str>) {
+        match version {
+            Some(v) => {
+                self.update_item.set_text(format!("Install update {v}"));
+                if !self.update_shown && self.menu.insert(&self.update_item, 5).is_ok() {
+                    self.update_shown = true;
+                }
+            }
+            None => {
+                if self.update_shown && self.menu.remove(&self.update_item).is_ok() {
+                    self.update_shown = false;
+                }
+            }
+        }
     }
 
     pub fn set_tooltip(&self, text: &str) {

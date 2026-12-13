@@ -55,8 +55,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
-; The user README (not the developer README.md).
-Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
+; The user README (not the developer README.md). Offered, unticked, on the finish page ([Run]).
+Source: "README.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Search and switch windows, Explorer tabs and folders (Ctrl+Win+K)"
@@ -68,8 +68,16 @@ Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#AppName}"; Val
 
 [Run]
 Filename: "{app}\{#AppExe}"; Parameters: "--background"; Description: "Start QuickSwitch now (it runs in the notification area)"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\README.txt"; Description: "View the README file"; Flags: postinstall shellexec skipifsilent unchecked
+; An update started by QuickSwitch itself (/VERYSILENT /relaunch=1) starts it again.
+Filename: "{app}\{#AppExe}"; Parameters: "--background"; Flags: nowait; Check: RelaunchAfterUpdate
 
 [Code]
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:relaunch|0}') = '1');
+end;
+
 procedure ExitRunningQuickSwitch(Exe: String);
 var
   ResultCode: Integer;

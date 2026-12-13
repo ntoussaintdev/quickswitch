@@ -116,3 +116,45 @@ fn browser_tabs_default_on_and_old_files_keep_it_on() {
     let (c, _) = Config::from_toml("browser_tabs = false\n");
     assert!(!c.browser_tabs);
 }
+
+#[test]
+fn configs_from_before_0_5_load_with_update_and_tip_defaults() {
+    let (c, warn) = Config::from_toml("hotkey = \"Ctrl+Win+K\"\nmax_results = 15\n");
+    assert!(warn.is_none());
+    assert!(!c.shortcut_tip_seen);
+    assert_eq!(c.last_run_version, None);
+    assert!(c.update_check);
+    assert!(c.update_auto_install);
+    assert!(c.offer_shortcut_tip());
+}
+
+#[test]
+fn the_tip_is_offered_only_for_the_default_shortcut() {
+    let mut c = Config::default();
+    assert!(c.offer_shortcut_tip());
+    c.hotkey = "ctrl+win+k".into();
+    assert!(c.offer_shortcut_tip());
+    c.hotkey = "Win+Ctrl+K".into();
+    assert!(c.offer_shortcut_tip());
+    c.hotkey = "Alt+Space".into();
+    assert!(!c.offer_shortcut_tip());
+    c.hotkey = quickswitch::config::SUGGESTED_HOTKEY.into();
+    assert!(!c.offer_shortcut_tip());
+    c.hotkey = DEFAULT_HOTKEY.into();
+    c.shortcut_tip_seen = true;
+    assert!(!c.offer_shortcut_tip());
+}
+
+#[test]
+fn new_fields_survive_a_round_trip() {
+    let c = Config {
+        shortcut_tip_seen: true,
+        last_run_version: Some("0.5.0".into()),
+        update_check: false,
+        update_auto_install: false,
+        ..Config::default()
+    };
+    let (back, warn) = Config::from_toml(&c.to_toml());
+    assert!(warn.is_none());
+    assert_eq!(back, c);
+}

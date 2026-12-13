@@ -6,9 +6,11 @@
 
 pub mod actions;
 pub mod app;
+pub mod changelog;
 pub mod command;
 pub mod config;
 pub mod os;
 pub mod search;
 pub mod startup;
 pub mod ui;
+pub mod update;

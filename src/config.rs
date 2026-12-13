@@ -8,6 +8,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_HOTKEY: &str = "Ctrl+Win+K";
+/// Offered by the efficiency tip and the Shortcut tab's note: one hand can
+/// press it. The default stays `DEFAULT_HOTKEY`.
+pub const SUGGESTED_HOTKEY: &str = "Ctrl+Shift+Q";
 pub const MAX_RECENT: usize = 50;
 /// Most results the palette can list (`max_results` is clamped to 1..=this).
 pub const MAX_RESULTS: usize = 50;
@@ -48,6 +51,15 @@ pub struct Config {
     pub search_engine: String,
     /// Used when `search_engine` is "custom"; `{}` marks the query.
     pub custom_search_url: String,
+    /// The efficiency tip (switch to `SUGGESTED_HOTKEY`) was shown or skipped.
+    pub shortcut_tip_seen: bool,
+    /// The version that last showed What's new (or started, on a first
+    /// install). Missing in configs written before 0.5.0.
+    pub last_run_version: Option<String>,
+    /// Look for updates a minute after start and every 6 hours.
+    pub update_check: bool,
+    /// Install a downloaded update once QuickSwitch has been closed a while.
+    pub update_auto_install: bool,
 }
 
 impl Default for Config {
@@ -63,11 +75,22 @@ impl Default for Config {
             web_search: true,
             search_engine: crate::actions::web::DEFAULT_ENGINE.to_string(),
             custom_search_url: String::new(),
+            shortcut_tip_seen: false,
+            last_run_version: None,
+            update_check: true,
+            update_auto_install: true,
         }
     }
 }
 
 impl Config {
+    /// Show the efficiency tip on the next open: not seen yet, and the
+    /// shortcut is still the default (someone who picked their own chose
+    /// deliberately; the Shortcut tab's note still offers it).
+    pub fn offer_shortcut_tip(&self) -> bool {
+        !self.shortcut_tip_seen && crate::os::hotkey::same_shortcut(&self.hotkey, DEFAULT_HOTKEY)
+    }
+
     /// `config.toml` next to the exe in portable mode, else under `%APPDATA%`.
     pub fn default_path() -> Option<PathBuf> {
         if let Some(dir) = portable_dir() {

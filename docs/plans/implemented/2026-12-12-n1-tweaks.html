@@ -133,7 +133,7 @@ figure.demo { margin: 14px 0 26px; }
   <a href="#t1">2. T1 First run suggests Ctrl+Shift+Q as an efficiency tip</a>
   <a class="sub" href="#t1-designs">2.1 Tip designs to choose from</a>
   <a class="sub" href="#t1-a">2.1.1 A. Keycap comparison</a>
-  <a class="sub" href="#t1-b">2.1.2 B. Keyboard map</a>
+  <a class="sub" href="#t1-b">2.1.2 B. Keyboard map (chosen)</a>
   <a class="sub" href="#t1-c">2.1.3 C. Banner over the search box</a>
   <a class="sub" href="#t1-d">2.1.4 D. Two cards</a>
   <a class="sub" href="#t1-settings">2.2 The note in Settings</a>
@@ -143,21 +143,21 @@ figure.demo { margin: 14px 0 26px; }
 </nav>
 <main>
 <h1>Tweaks (1)</h1>
-<p class="status">Plan 2026-12-12 n1 &middot; status: proposed, not started &middot; the first tweaks list for the project &middot; follows the <a href="../tips/tweaks-guideline.html">project tweaks guideline</a></p>
+<p class="status">Plan 2026-12-12 n1 &middot; status: built in 0.5.0 (<a href="../implementation-logs/2026-12-12-n1-tweaks-log.html">log</a>) &middot; the first tweaks list for the project &middot; follows the <a href="../../tips/tweaks-guideline.html">project tweaks guideline</a></p>
 
 <h2 id="summary">1. Summary</h2>
 <ul>
-  <li><strong>T1</strong> The first time QuickSwitch opens after it is installed or updated, an <strong>efficiency tip</strong> suggests switching the shortcut to <strong>Ctrl+Shift+Q</strong>, which one hand can press. Ctrl+Win+K stays the default; one click switches, one click keeps. The Shortcut tab in Settings carries the same suggestion as a note. Four designs for the tip are mocked up in &sect;2.1 to choose from.</li>
-  <li><strong>T2</strong> QuickSwitch updates itself from the public GitHub releases. It checks a signed feed published with each release, downloads the new installer, checks its size, checksum and signature, and installs it over itself while it isn't in use, then shows What's new once. A new Updates tab in Settings shows the state and has Check now and Install now. It follows the <a href="../tips/desktop-and-mobile-releases.html">desktop and mobile releases</a> tip. Copies of 0.4.4 and earlier can't update themselves: the first version with T2 is installed by hand once. The next tweak is T3.</li>
+  <li><strong>T1</strong> The first time QuickSwitch opens after it is installed or updated, an <strong>efficiency tip</strong> suggests switching the shortcut to <strong>Ctrl+Shift+Q</strong>, which one hand can press. Ctrl+Win+K stays the default; one click switches, one click keeps. The Shortcut tab in Settings carries the same suggestion as a note. The tip uses design B, the keyboard map (Four designs for the tip are mocked up in &sect;2.1 to choose from.sect;2.1.2).</li>
+  <li><strong>T2</strong> QuickSwitch updates itself from the public GitHub releases. It checks a signed feed published with each release, downloads the new installer, checks its size, checksum and signature, and installs it over itself while it isn't in use, then shows What's new once. A new Updates tab in Settings shows the state and has Check now and Install now. It follows the <a href="../../tips/desktop-and-mobile-releases.html">desktop and mobile releases</a> tip. Copies of 0.4.4 and earlier can't update themselves: the first version with T2 is installed by hand once. The next tweak is T3.</li>
 </ul>
 <div class="ask">
-  <p style="margin:0 0 6px"><strong>To decide before building</strong></p>
+  <p style="margin:0 0 6px"><strong>Decided on 12 December 2026</strong></p>
   <ol style="margin:0">
-    <li><strong>T1: which tip design</strong>: A, B, C or D (&sect;2.1). Recommendation: <strong>A</strong>. It is clear at a glance, has real buttons, and is simple to build in the app's UI toolkit. B is A with a picture; C stays out of the way but is easy to miss.</li>
-    <li><strong>T1: people who already changed the shortcut.</strong> Recommendation: they don't get the tip (they chose deliberately), only the note in Settings.</li>
-    <li><strong>T1: the Settings note&rsquo;s button.</strong> Recommendation: it fills in the dropdowns and you press Save, like any other change on that tab. The alternative is a button that switches straight away.</li>
-    <li><strong>T2: where the release is signed</strong> (&sect;3, Change). Recommendation: <strong>on this PC</strong>, after GitHub Actions has built the release as a draft: one command signs it, uploads the feed and publishes the draft. The alternative is signing inside GitHub Actions with the key as a repository secret. That needs no extra step, but then anyone who gets into the GitHub account can sign a release too, which is what the signature is there to prevent.</li>
-    <li><strong>T2: installing by itself.</strong> Recommendation: an update installs by itself once QuickSwitch has been closed for 10 minutes (a setting, on by default), and Install now is always there. Nothing is lost when QuickSwitch restarts. The alternative is to only offer it and wait for a click.</li>
+    <li><strong>T1 design:</strong> <strong>B, the keyboard map</strong> (&sect;2.1.2).</li>
+    <li><strong>T1, people who already changed the shortcut:</strong> no tip, only the note in Settings.</li>
+    <li><strong>T1, the Settings note's button:</strong> fills in the dropdowns; Save applies it.</li>
+    <li><strong>T2 signing:</strong> <strong>in GitHub Actions</strong>, with the private key as a repository secret on the operator's account. A fork gets the workflow files but not the secrets or variables, and GitHub leaves Actions off in a fork until its owner turns them on. So a fork's releases are signed with its own key, or not at all, and its builds never take updates from this repository (&sect;3, The feed and the key).</li>
+    <li><strong>T2 installing:</strong> by itself after 10 minutes with QuickSwitch closed (a setting, on by default), and Install now any time.</li>
   </ol>
 </div>
 
@@ -173,13 +173,13 @@ figure.demo { margin: 14px 0 26px; }
 <p><strong>Change.</strong></p>
 <ul>
   <li><strong>When the tip shows:</strong> the first time the popup opens (by the shortcut, the tray icon, or running QuickSwitch.exe again) after an install or an update to the version that has this tweak. It shows in the popup in place of the search box, once.</li>
-  <li><strong>Who sees it:</strong> only someone whose shortcut is still the default Ctrl+Win+K (compared as keys, so <code>ctrl+win+k</code> counts). Someone who picked their own shortcut is marked as having seen the tip, without it showing (open choice 2).</li>
+  <li><strong>Who sees it:</strong> only someone whose shortcut is still the default Ctrl+Win+K (compared as keys, so <code>ctrl+win+k</code> counts). Someone who picked their own shortcut is marked as having seen the tip, without it showing (decision 2).</li>
   <li><strong>The record:</strong> a new <code>shortcut_tip_seen</code> field in <code>config.toml</code>, false when missing. A 0.4.4 config has no such field, so updating users see the tip once, as new installs do. A pure function <code>offer_shortcut_tip(&amp;Config)</code> in <code>src/config.rs</code> decides, so it can be tested. The suggestion is a constant next to the default: <code>SUGGESTED_HOTKEY = "Ctrl+Shift+Q"</code>.</li>
-  <li><strong>The tip view:</strong> a new <code>src/ui/tip.rs</code>, shown in the popup the way the settings view is (<code>QuickSwitchApp.settings</code>, <code>src/app.rs:65</code>), in the design picked from &sect;2.1. It says it is an efficiency tip, shows both shortcuts, and says Ctrl+Win+K stays the default and can be changed any time in Settings &rarr; Shortcut. Enter switches and Esc keeps.</li>
+  <li><strong>The tip view:</strong> a new <code>src/ui/tip.rs</code>, shown in the popup the way the settings view is (<code>QuickSwitchApp.settings</code>, <code>src/app.rs:65</code>), in design B, the keyboard map (&sect;2.1.2). It says it is an efficiency tip, shows both shortcuts, and says Ctrl+Win+K stays the default and can be changed any time in Settings &rarr; Shortcut. Enter switches and Esc keeps.</li>
   <li><strong>Switch:</strong> reuses <code>save_shortcut</code> (<code>src/app.rs:373-395</code>): Ctrl+Shift+Q is registered at once, the tray label and <code>config.toml</code> are updated, and the search box opens with &ldquo;Shortcut changed to Ctrl+Shift+Q&rdquo;. If another app already holds Ctrl+Shift+Q, the tip stays open with the reason in red, Ctrl+Win+K keeps working, and Keep is still there.</li>
   <li><strong>Keep:</strong> nothing changes. The search box opens with &ldquo;Kept Ctrl+Win+K. The tip is also in Settings &rarr; Shortcut.&rdquo;</li>
   <li><strong>Seen:</strong> Switch, Keep, Esc, or the popup closing while the tip is open (focus moves away) all count as seen. The field is saved at once, and the tip never comes back on its own.</li>
-  <li><strong>The Settings note:</strong> on the Shortcut tab, under &ldquo;Current: &hellip;&rdquo;, a note shows whenever the current shortcut isn't Ctrl+Shift+Q and the dropdowns don't already show it: &ldquo;Efficiency tip: Ctrl+Shift+Q opens QuickSwitch with one hand.&rdquo; with a <strong>Use Ctrl+Shift+Q</strong> button. The button sets the dropdowns to Ctrl + Shift + Q, and Save (or Enter) applies it as usual (open choice 3). See &sect;2.2.</li>
+  <li><strong>The Settings note:</strong> on the Shortcut tab, under &ldquo;Current: &hellip;&rdquo;, a note shows whenever the current shortcut isn't Ctrl+Shift+Q and the dropdowns don't already show it: &ldquo;Efficiency tip: Ctrl+Shift+Q opens QuickSwitch with one hand.&rdquo; with a <strong>Use Ctrl+Shift+Q</strong> button. The button sets the dropdowns to Ctrl + Shift + Q, and Save (or Enter) applies it as usual (decision 3). See &sect;2.2.</li>
   <li><strong>Worth knowing:</strong> a global shortcut takes the keys from every other app. Firefox uses Ctrl+Shift+Q to quit, so after switching, that press opens QuickSwitch rather than closing the browser. The tip doesn't need to say so, but the README's shortcut section will.</li>
   <li><strong>Docs:</strong> the README and <code>packaging/README.txt</code> mention the tip and the suggested shortcut next to the default. CHANGELOG entry. The installer's shortcut comment (<code>QuickSwitch.iss:62</code>) stays Ctrl+Win+K, since that is still the default.</li>
   <li><strong>Not chosen:</strong>
@@ -209,7 +209,7 @@ figure.demo { margin: 14px 0 26px; }
 <h3 id="t1-designs">2.1 Tip designs to choose from</h3>
 <p>Each mockup is drawn at the popup's real size (680 &times; 340) in the app's colours, over a desktop. Click the buttons inside the mockup, or use the bar: <strong>Show me</strong> points at the next click and makes it, <strong>Play all</strong> runs the whole flow. Every design leads to the same two endings: the search box with &ldquo;Shortcut changed to Ctrl+Shift+Q&rdquo;, or with &ldquo;Kept Ctrl+Win+K&rdquo;.</p>
 
-<h3 id="t1-a">2.1.1 A. Keycap comparison (recommended)</h3>
+<h3 id="t1-a">2.1.1 A. Keycap comparison</h3>
 <p>A short headline, one sentence of why, and the two shortcuts drawn as keys one above the other: the current one plain, the suggested one in the accent colour. Switch is the main button.</p>
 <figure class="demo" data-flow="tip">
   <div class="desk">
@@ -242,7 +242,7 @@ figure.demo { margin: 14px 0 26px; }
   </div>
 </figure>
 
-<h3 id="t1-b">2.1.2 B. Keyboard map</h3>
+<h3 id="t1-b">2.1.2 B. Keyboard map (chosen)</h3>
 <p>A small keyboard on the left shows where the keys are: Ctrl, Shift and Q lit under a glow for the left hand, Ctrl+Win+K's keys outlined. The text and buttons sit on the right. The most persuasive picture, and a little more to build (the keyboard is painted shapes).</p>
 <figure class="demo" data-flow="tip">
   <div class="desk">
@@ -350,14 +350,15 @@ figure.demo { margin: 14px 0 26px; }
   <li>The installer's <code>README.txt</code> has <code>isreadme</code> (line 58), so the finish page offers to open the README, ticked. That goes against our installer default (no document opened by default) and is fixed in the same change.</li>
   <li>What changed is only in <code>CHANGELOG.md</code>, which the release workflow turns into the release notes (<code>scripts/changelog-section.ps1</code>). The app never shows it.</li>
 </ul>
-<p><strong>Change.</strong> It follows the <a href="../tips/desktop-and-mobile-releases.html">desktop and mobile releases</a> tip, adjusted for an app that releases through GitHub instead of a DevDock site. Where it differs, it says so.</p>
+<p><strong>Change.</strong> It follows the <a href="../../tips/desktop-and-mobile-releases.html">desktop and mobile releases</a> tip, adjusted for an app that releases through GitHub instead of a DevDock site. Where it differs, it says so.</p>
 <ul>
   <li><strong>Who may download:</strong> anyone. A public, signed feed (tip &sect;3.2, first option). Nothing secret ships in the app.</li>
   <li><strong>The feed:</strong> a <code>latest.json</code> attached to every release, read from <code>https://github.com/ntoussaintdev/quickswitch/releases/latest/download/latest.json</code>. It has <code>version</code>, <code>installer</code> (<code>QuickSwitch-&lt;version&gt;-setup.exe</code>), <code>size</code>, <code>sha256</code>, <code>signature</code> (Ed25519, base64, over the installer's bytes), <code>changes</code> (the last versions' lines, newest first, at most 20) and <code>publishedAt</code>. The app builds the download address from the version (<code>…/releases/download/v&lt;version&gt;/&lt;installer&gt;</code>) and accepts no other address.</li>
   <li><strong>The changelog:</strong> <code>CHANGELOG.md</code> stays the single source, rather than the tip's <code>changelog.json</code>. It is already what the release notes come from, and it reads well on GitHub. The signing script turns a version's section into the feed's <code>changes</code>. The app builds the file in (<code>include_str!</code>) for What's new, so it doesn't need the network for that.</li>
-  <li><strong>The signing key:</strong> made once with <code>node scripts/sign-update.mjs --new-key</code>, kept in <code>~/Secrets/quickswitch-updates/signing-key.pem</code> with a copy in the password manager. Its public key goes into a <code>PUBLIC_KEY</code> constant in the app, with a test that it decodes to 32 bytes.</li>
-  <li><strong>The signing script:</strong> <code>scripts/sign-update.mjs</code>, shaped like NT Media Studio's (<code>~/projects/nt-media-studio/scripts/sign-update.mjs</code>), and run on this PC (open choice 4). It downloads the draft release's setup with <code>gh</code>, signs it, checks the new signature, writes <code>latest.json</code>, uploads it to the release, and then publishes the draft. That order is the tip's &ldquo;installer first, feed last&rdquo;.</li>
-  <li><strong>The release workflow:</strong> creates the release as a <strong>draft</strong> (<code>draft: true</code>). A draft doesn't count as the latest release, so neither the README's download links nor installed copies see it until it's signed and published. A test in <code>cargo test</code> checks that <code>CHANGELOG.md</code> has a section for the version in <code>Cargo.toml</code> (the workflow checks it too, but only at release time).</li>
+  <li><strong>The feed and the key, per repository:</strong> the feed address and the public key are not written into the source. The build reads them from two environment variables, <code>QUICKSWITCH_UPDATE_REPO</code> (for example <code>ntoussaintdev/quickswitch</code>) and <code>QUICKSWITCH_UPDATE_PUBLIC_KEY</code> (base64), through <code>option_env!</code>. The release workflow fills them from <code>github.repository</code> and the repository variable <code>UPDATE_PUBLIC_KEY</code>. A build without both (a local build, or a fork that hasn't set up its own key) has updates switched off, and the Updates tab says so. A fork that sets its own key pair gets updates from its own releases, signed with its own key.</li>
+  <li><strong>The signing key:</strong> made once with <code>node scripts/sign-update.mjs --new-key</code>, kept in <code>~/Secrets/quickswitch-updates/signing-key.pem</code>, with a copy in the password manager. The private key is the repository secret <code>UPDATE_SIGNING_KEY</code>, the public key the repository variable <code>UPDATE_PUBLIC_KEY</code>. A test checks that a given public key decodes to 32 bytes.</li>
+  <li><strong>The signing script:</strong> <code>scripts/sign-update.mjs</code>, shaped like NT Media Studio's (<code>~/projects/nt-media-studio/scripts/sign-update.mjs</code>). It signs <code>dist/QuickSwitch-&lt;version&gt;-setup.exe</code> with the key from <code>UPDATE_SIGNING_KEY</code> (or the file in <code>~/Secrets</code>), checks the new signature, and writes <code>dist/latest.json</code>.</li>
+  <li><strong>The release workflow:</strong> after the build, a step signs the installer and writes <code>latest.json</code> (skipped, with a notice, when the repository has no <code>UPDATE_SIGNING_KEY</code>, as in a fork). The release is created as a <strong>draft</strong> with every file, then published in a last step, so the feed never names an installer that isn't there yet. A test in <code>cargo test</code> checks that <code>CHANGELOG.md</code> has a section for the <code>Cargo.toml</code> version.</li>
   <li><strong>Checking:</strong> a minute after start, then every 6 hours, and on Check now. In a background thread like the tab worker's, so the popup is never held up. HTTP through <code>ureq</code> with Windows' own TLS (<code>native-tls</code>), checks with <code>sha2</code> and <code>ed25519-dalek</code>, and the feed parsed with <code>serde_json</code>. Versions are compared as numbers (0.4.10 is newer than 0.4.9). A failed check is logged and shown in the Updates tab in plain words, never as a pop-up.</li>
   <li><strong>Downloading:</strong> a newer version downloads into <code>%LOCALAPPDATA%\QuickSwitch\updates\</code>. Its size, then its SHA-256, then its signature are checked against the feed and the built-in key. Any mismatch deletes the file and the Updates tab says why (&ldquo;The update's signature doesn't match, so it wasn't installed.&rdquo;). Older downloads are deleted.</li>
   <li><strong>Installing:</strong> only by a copy installed by the installer: its folder matches the <code>InstallLocation</code> in the installer's uninstall entry under <code>HKCU</code>. A copy run from <code>target\</code> checks and reports but never installs. When QuickSwitch has been closed (popup hidden) for 10 minutes, or on Install now, it saves its config, then starts the setup detached with no input or output of its own (<code>DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP</code>, null stdin, stdout and stderr: the tip's known &ldquo;handle is invalid&rdquo; failure), with <code>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /relaunch=1</code>, and exits. The setup installs over the old version, so settings and remembered folders stay.</li>
@@ -370,7 +371,8 @@ figure.demo { margin: 14px 0 26px; }
   <li><strong>Not chosen:</strong>
     <ul>
       <li><em>Reading GitHub's releases API instead of a <code>latest.json</code> asset.</em> The API has no signature, so the app would trust anything published to the repository. It is also rate-limited (60 calls an hour per address without a token).</li>
-      <li><em>Signing in GitHub Actions</em> (open choice 4). No hand step, but the key would sit next to the code it protects.</li>
+      <li><em>Signing on this PC after a draft build.</em> It keeps the key off GitHub, but adds a hand step to every release. The repository is on the operator's own account, so the secret is as safe as the code (decision 4).</li>
+      <li><em>The feed address and key written into the source.</em> A fork built from unchanged source would then look for updates here and accept only installers signed here, and it would install over itself with this repository's versions.</li>
       <li><em>Authenticode code signing instead of our own signature.</em> It costs a certificate every year and doesn't decide which version is newest. It could come later, as well as the signature, to quiet SmartScreen.</li>
       <li><em><code>reqwest</code>, or <code>ureq</code> with <code>rustls</code>.</em> Bigger binary. Windows' own TLS (schannel) is enough here.</li>
       <li><em>Raw WinHTTP through the <code>windows</code> crate.</em> No new crate, but much more code to write and get right for redirects (GitHub's download links redirect to its file host) and errors.</li>
@@ -396,15 +398,15 @@ figure.demo { margin: 14px 0 26px; }
 <p><strong>First use.</strong> It needs two releases with T2, since an update needs something newer to find. (1) Install the first T2 version by hand over 0.4.4: What's new shows once on the first open. (2) Publish the next version (tag, then the signing command). (3) On the PC, Settings &rarr; Updates &rarr; Check now finds it, and Install now restarts QuickSwitch on the new version with What's new. Or leave the popup closed for 10 minutes and check the version in the Updates tab.</p>
 
 <h3 id="t2-release">3.1 Publishing a release</h3>
-<p>Dev first. Steps 1&ndash;3 are the agent's on this PC; steps 4&ndash;6 are yours.</p>
+<p>Dev first: steps 1&ndash;3 on this PC, then the tag publishes.</p>
 <ol>
   <li><strong>Bump the version.</strong> <code>Cargo.toml</code> and a <code>CHANGELOG.md</code> section for it (the test fails without one).</li>
-  <li><strong>Run the checks.</strong> The tests that cover the change.</li>
+  <li><strong>Run the checks.</strong> fmt, clippy and the tests.</li>
   <li><strong>Build and test the upgrade locally.</strong> <code>scripts/package.ps1</code>, then install it over the previous version.</li>
-  <li><strong>Push the tag.</strong> <code>v&lt;version&gt;</code>. GitHub Actions builds the release as a draft.</li>
-  <li><strong>Sign and publish.</strong> <code>node scripts/sign-update.mjs --release v&lt;version&gt;</code>: downloads the draft's setup, signs it, uploads <code>latest.json</code>, publishes the release.</li>
+  <li><strong>Push the tag.</strong> <code>v&lt;version&gt;</code>. GitHub Actions runs the checks, builds, signs, creates the release as a draft with the installer, the ZIP and <code>latest.json</code>, and publishes it.</li>
   <li><strong>Check the feed.</strong> The feed address shows the new version, and Check now in an installed copy finds it.</li>
 </ol>
+<p><strong>For a fork:</strong> make a key pair with <code>node scripts/sign-update.mjs --new-key</code>, add the private key as the secret <code>UPDATE_SIGNING_KEY</code> and the printed public key as the variable <code>UPDATE_PUBLIC_KEY</code>, and turn on Actions. Without them the fork's releases build with updates off.</p>
 
 <h3 id="t2-demo">3.2 The Updates tab and What's new</h3>
 <p>The Updates tab while a downloaded update waits, installing it, and the first open on the new version.</p>

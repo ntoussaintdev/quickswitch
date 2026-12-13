@@ -103,3 +103,21 @@ fn config_text_reads_back_into_dropdowns() {
     assert_eq!(Shortcut::from_text("Ctrl+PageUp"), None);
     assert_eq!(Shortcut::from_text(""), None);
 }
+
+#[test]
+fn the_suggested_shortcut_round_trips() {
+    let s = Shortcut::from_text(quickswitch::config::SUGGESTED_HOTKEY).unwrap();
+    assert_eq!(s.mods, [Some(Mod::Ctrl), Some(Mod::Shift), None]);
+    assert_eq!(s.key, "Q");
+    assert_eq!(s.to_text().as_deref(), Ok("Ctrl+Shift+Q"));
+    assert!(parse("Ctrl+Shift+Q").is_ok());
+}
+
+#[test]
+fn same_shortcut_ignores_case_and_order() {
+    use quickswitch::os::hotkey::same_shortcut;
+    assert!(same_shortcut("ctrl+win+k", "Ctrl+Win+K"));
+    assert!(same_shortcut("Win+Ctrl+K", "Ctrl+Win+K"));
+    assert!(!same_shortcut("Ctrl+Shift+Q", "Ctrl+Win+K"));
+    assert!(same_shortcut("Ctrl+Alt+Shift+Win+F13", "ctrl+alt+shift+win+f13"));
+}

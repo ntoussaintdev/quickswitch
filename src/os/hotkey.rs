@@ -32,6 +32,16 @@ pub fn parse(text: &str) -> Result<HotKey, String> {
         .map_err(|e| format!("Invalid shortcut “{text}”: {e}"))
 }
 
+/// Whether two shortcut texts name the same keys ("ctrl+win+k" and
+/// "Win+Ctrl+K" do). Unreadable text only matches itself.
+pub fn same_shortcut(a: &str, b: &str) -> bool {
+    let canonical = |t: &str| Shortcut::from_text(t).and_then(|s| s.to_text().ok());
+    match (canonical(a), canonical(b)) {
+        (Some(x), Some(y)) => x == y,
+        _ => a.trim().eq_ignore_ascii_case(b.trim()),
+    }
+}
+
 /// A modifier key, in the order shortcuts are written ("Ctrl+Alt+Shift+Win").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Mod {

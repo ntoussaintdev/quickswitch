@@ -13,6 +13,7 @@
 
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::time::Instant;
 
 use crossbeam_channel::Receiver;
 use eframe::egui::{self, ViewportCommand};
@@ -20,8 +21,9 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use crate::actions::web::Engine;
 use crate::actions::{self, paths};
+use crate::changelog::{self, VersionNotes};
 use crate::command::{AppCommand, CommandSender};
-use crate::config::Config;
+use crate::config::{Config, SUGGESTED_HOTKEY};
 use crate::os::hotkey::Hotkeys;
 use crate::os::instance::{PrimaryInstance, Signal};
 use crate::os::tray::Tray;
@@ -37,6 +39,15 @@ use crate::startup;
 use crate::ui::palette::{Palette, PaletteAction, Status};
 use crate::ui::settings::{General, Settings, SettingsAction};
 use crate::ui::styles;
+use crate::ui::tip::{Tip, TipAction};
+use crate::ui::whats_new::WhatsNew;
+use crate::update::{self, InstallKind, UpdateWorker};
+
+/// Shown once in place of the search box when the popup opens.
+enum Overlay {
+    WhatsNew(WhatsNew),
+    Tip(Tip),
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Startup {
@@ -90,6 +101,21 @@ pub struct QuickSwitchApp {
     /// Footer text while browser / Terminal tabs are read.
     browsers_label: &'static str,
     exiting: bool,
+
+    /// What's new or the efficiency tip, in place of the search box.
+    overlay: Option<Overlay>,
+    /// What's new waiting for the next open (after an update).
+    whats_new: Option<Vec<VersionNotes>>,
+    updates: Option<UpdateWorker>,
+    update_source: Option<update::Source>,
+    install_kind: InstallKind,
+    update_info: update::Info,
+    /// A downloaded, checked update waiting to install.
+    update_ready: Option<update::Ready>,
+    /// When the popup was last hidden (start counts as hidden).
+    hidden_since: Instant,
+    /// Why the tip's Switch failed, for the tip to show.
+    last_shortcut_error: Option<String>,
 }
 
 impl QuickSwitchApp {
@@ -111,7 +137,8 @@ impl QuickSwitchApp {
         let sender = CommandSender::new(tx, cc.egui_ctx.clone());
 
         let config_path = Config::default_path();
-        let (config, warning) = match &config_path {
+        let had_config = config_path.as_ref().is_some_and(|p| p.is_file());
+        let (mut config, warning) = match &config_path {
             Some(p) => Config::load(p),
             None => (Config::default(), None),
         };
@@ -157,6 +184,47 @@ impl QuickSwitchApp {
             os::warn(msg);
         }
 
+        // What's new: once after an update. A config from before 0.5.0 has
+        // no version, so it counts as 0.4.4; a first install shows nothing.
+        let previous = config
+            .last_run_version
+            .clone()
+            .or_else(|| had_config.then(|| "0.4.4".to_string()));
+        let whats_new = match &previous {
+            Some(prev) if changelog::is_newer(update::VERSION, prev) => {
+                Some(changelog::notes_since(changelog::CHANGELOG, prev, update::VERSION)).filter(|n| !n.is_empty())
+            }
+            _ => None,
+        };
+        if whats_new.is_none() && config.last_run_version.as_deref() != Some(update::VERSION) {
+            config.last_run_version = Some(update::VERSION.to_string());
+            if let Some(p) = &config_path
+                && let Err(e) = config.save(p)
+            {
+                os::log(&format!("Could not save config: {e}"));
+            }
+        }
+
+        let exe = std::env::current_exe().unwrap_or_default();
+        let install_kind = update::install_kind(&exe);
+        let update_source = update::Source::built_in();
+        let (updates, update_state) = match (&update_source, update::download_dir()) {
+            (Some(source), Some(dir)) => (
+                Some(UpdateWorker::start(
+                    sender.clone(),
+                    source.clone(),
+                    install_kind,
+                    dir,
+                    config.update_check,
+                )),
+                update::State::NotChecked,
+            ),
+            _ => (
+                None,
+                update::State::Off("This build of QuickSwitch doesn't update itself.".into()),
+            ),
+        };
+
         let worker = TabWorker::start(sender);
 
         QuickSwitchApp {
@@ -169,7 +237,7 @@ impl QuickSwitchApp {
             config,
             config_path,
             home: std::env::home_dir().unwrap_or_else(|| PathBuf::from("C:\\")),
-            exe: std::env::current_exe().unwrap_or_default(),
+            exe,
             ranker: Ranker::default(),
             palette: Palette::default(),
             settings: None,
@@ -190,12 +258,63 @@ impl QuickSwitchApp {
             browsers_pending: false,
             browsers_label: "Reading browser tabs…",
             exiting: false,
+            overlay: None,
+            whats_new,
+            updates,
+            update_source,
+            install_kind,
+            update_info: update::Info {
+                state: update_state,
+                checked_at: None,
+            },
+            update_ready: None,
+            hidden_since: Instant::now(),
+            last_shortcut_error: None,
         }
     }
 
     // ----- lifecycle --------------------------------------------------------
 
+    /// Open the popup: What's new or the efficiency tip first when due,
+    /// otherwise the search box.
     fn open(&mut self, ctx: &egui::Context) {
+        let was_visible = self.visible;
+        self.show_popup(ctx);
+        if was_visible || self.settings.is_some() || self.overlay.is_some() {
+            return;
+        }
+        self.next_overlay();
+    }
+
+    /// Show What's new if it waits, else the tip if it is due.
+    fn next_overlay(&mut self) {
+        if let Some(notes) = self.whats_new.take() {
+            self.config.last_run_version = Some(update::VERSION.to_string());
+            self.save_config();
+            self.overlay = Some(Overlay::WhatsNew(WhatsNew { notes }));
+        } else if self.config.offer_shortcut_tip() {
+            self.overlay = Some(Overlay::Tip(Tip::default()));
+        } else {
+            if !self.config.shortcut_tip_seen
+                && !crate::os::hotkey::same_shortcut(&self.config.hotkey, crate::config::DEFAULT_HOTKEY)
+            {
+                // A shortcut of their own: no tip (the Shortcut tab's note stays).
+                self.config.shortcut_tip_seen = true;
+                self.save_config();
+            }
+            self.overlay = None;
+        }
+    }
+
+    /// The tip was answered or dismissed: it doesn't come back.
+    fn tip_seen(&mut self) {
+        if !self.config.shortcut_tip_seen {
+            self.config.shortcut_tip_seen = true;
+            self.save_config();
+        }
+    }
+
+    fn show_popup(&mut self, ctx: &egui::Context) {
         if self.visible {
             self.palette.request_focus();
             win::show_and_focus(self.hwnd);
@@ -262,8 +381,14 @@ impl QuickSwitchApp {
         if self.visible {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         }
+        if self.visible {
+            self.hidden_since = Instant::now();
+        }
         self.visible = false;
         self.settings = None;
+        if matches!(self.overlay.take(), Some(Overlay::Tip(_))) {
+            self.tip_seen();
+        }
         self.pending_tab = None;
         self.pending_browser = None;
         self.explorer_pending = false;
@@ -289,6 +414,7 @@ impl QuickSwitchApp {
         if let Some(mut w) = self.worker.take() {
             w.shutdown();
         }
+        self.updates = None;
         if let Some(mut i) = self.instance.take() {
             i.stop();
         }
@@ -308,7 +434,10 @@ impl QuickSwitchApp {
 
     /// Tray "Settings…": show the popup with the settings view.
     fn open_settings(&mut self, ctx: &egui::Context) {
-        self.open(ctx);
+        self.show_popup(ctx);
+        if matches!(self.overlay.take(), Some(Overlay::Tip(_))) {
+            self.tip_seen();
+        }
         let general = General {
             max_results: self.config.max_results,
             browser_tabs: self.config.browser_tabs,
@@ -325,7 +454,91 @@ impl QuickSwitchApp {
             &self.config.hotkey,
             &self.config.search_engine,
             &self.config.custom_search_url,
+            crate::ui::settings::UpdatesEditor {
+                check: self.config.update_check,
+                auto_install: self.config.update_auto_install,
+                info: self.update_info.clone(),
+                can_install: self.can_install(),
+            },
         ));
+    }
+
+    /// Apply the Updates tab and return to the search.
+    fn save_updates(&mut self, check: bool, auto_install: bool) {
+        self.config.update_check = check;
+        self.config.update_auto_install = auto_install;
+        self.save_config();
+        if let Some(u) = &self.updates {
+            u.request(update::Request::SetAutoCheck(check));
+        }
+        self.settings = None;
+        self.palette.request_focus();
+        self.palette.status = Some(Status::Info("Settings saved".into()));
+    }
+
+    fn can_install(&self) -> bool {
+        self.install_kind == InstallKind::Installed && self.update_ready.is_some() && self.update_source.is_some()
+    }
+
+    /// Start the downloaded installer and exit; it installs over this copy and
+    /// starts QuickSwitch again.
+    fn install_update(&mut self, ctx: &egui::Context) {
+        if !self.can_install() {
+            return;
+        }
+        let (Some(ready), Some(source)) = (&self.update_ready, &self.update_source) else {
+            return;
+        };
+        match update::start_installer(ready, source) {
+            Ok(()) => {
+                os::log(&format!("Installing update {}", ready.feed.version));
+                self.exit(ctx);
+            }
+            Err(e) => {
+                os::log(&e);
+                self.update_ready = None;
+                if let Some(t) = &mut self.tray {
+                    t.set_update(None);
+                }
+                self.set_update_info(update::Info {
+                    state: update::State::Failed(e),
+                    checked_at: self.update_info.checked_at.clone(),
+                });
+            }
+        }
+    }
+
+    fn set_update_info(&mut self, info: update::Info) {
+        if let Some(s) = self.settings.as_mut() {
+            s.updates.info = info.clone();
+        }
+        self.update_info = info;
+        let can = self.can_install();
+        if let Some(s) = self.settings.as_mut() {
+            s.updates.can_install = can;
+        }
+    }
+
+    fn handle_update(&mut self, ctx: &egui::Context, event: update::Event) {
+        match event {
+            update::Event::Info(info) => self.set_update_info(info),
+            update::Event::Ready(ready) => {
+                if let Some(t) = &mut self.tray
+                    && self.install_kind == InstallKind::Installed
+                {
+                    t.set_update(Some(&ready.feed.version));
+                }
+                self.update_ready = Some(ready);
+                let info = self.update_info.clone();
+                self.set_update_info(info);
+            }
+            update::Event::Tick => {
+                let idle = !self.visible && self.hidden_since.elapsed() >= update::IDLE_BEFORE_INSTALL;
+                if idle && self.config.update_auto_install && self.can_install() {
+                    self.install_update(ctx);
+                }
+            }
+        }
     }
 
     /// Apply the General tab and return to the search.
@@ -389,6 +602,8 @@ impl QuickSwitchApp {
             Err(e) => {
                 if let Some(settings) = self.settings.as_mut() {
                     settings.shortcut.status = Some(Status::Error(e));
+                } else {
+                    self.last_shortcut_error = Some(e);
                 }
             }
         }
@@ -824,6 +1039,8 @@ impl QuickSwitchApp {
                 }
             }
             AppCommand::Exit => self.exit(ctx),
+            AppCommand::InstallUpdate => self.install_update(ctx),
+            AppCommand::Update(event) => self.handle_update(ctx, event),
             AppCommand::Tabs { generation, tabs } => {
                 // Late answers (palette closed or reopened since) are ignored.
                 if self.visible && self.snapshot.merge_tabs(generation, &tabs, &self.home) {
@@ -954,10 +1171,59 @@ impl eframe::App for QuickSwitchApp {
                 Some(SettingsAction::SaveGeneral(g)) => self.save_general(g),
                 Some(SettingsAction::SaveShortcut(text)) => self.save_shortcut(text),
                 Some(SettingsAction::SaveWeb { engine, custom_url }) => self.save_web(engine, custom_url),
+                Some(SettingsAction::SaveUpdates { check, auto_install }) => self.save_updates(check, auto_install),
+                Some(SettingsAction::CheckForUpdates) => {
+                    if let Some(u) = &self.updates {
+                        u.request(update::Request::CheckNow);
+                    }
+                }
+                Some(SettingsAction::InstallUpdate) => self.install_update(&ctx),
+                Some(SettingsAction::OpenPage(url)) => {
+                    if let Err(e) = actions::open_url(&url) {
+                        os::log(&e);
+                    } else {
+                        self.hide(&ctx);
+                    }
+                }
                 Some(SettingsAction::Cancel) => self.hide(&ctx),
                 None => {}
             }
             return;
+        }
+
+        match self.overlay.as_mut() {
+            Some(Overlay::WhatsNew(view)) => {
+                if overlay_frame(ui, |ui| view.show(ui)) {
+                    self.next_overlay();
+                    self.palette.request_focus();
+                }
+                return;
+            }
+            Some(Overlay::Tip(tip)) => {
+                match overlay_frame(ui, |ui| tip.show(ui)) {
+                    Some(TipAction::Switch) => {
+                        self.save_shortcut(SUGGESTED_HOTKEY.to_string());
+                        if self.config.hotkey == SUGGESTED_HOTKEY {
+                            self.tip_seen();
+                            self.overlay = None;
+                        } else if let Some(Overlay::Tip(tip)) = self.overlay.as_mut() {
+                            tip.error = self.last_shortcut_error.take();
+                        }
+                    }
+                    Some(TipAction::Keep) => {
+                        self.tip_seen();
+                        self.overlay = None;
+                        self.palette.request_focus();
+                        self.palette.status = Some(Status::Info(format!(
+                            "Kept {}. The tip is also in Settings → Shortcut.",
+                            self.config.hotkey
+                        )));
+                    }
+                    None => {}
+                }
+                return;
+            }
+            None => {}
         }
 
         match self.palette.show(ui, &self.shown, self.path_mode) {
@@ -973,4 +1239,25 @@ impl eframe::App for QuickSwitchApp {
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         styles::BG.to_normalized_gamma_f32()
     }
+}
+
+/// The popup's frame (background, border, margins) around an overlay view,
+/// as the settings view draws it.
+fn overlay_frame<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    use eframe::egui::{Align, Layout, Stroke};
+    let rect = ui.max_rect();
+    ui.painter().rect(
+        rect,
+        8.0,
+        styles::BG,
+        Stroke::new(1.0, styles::BORDER),
+        egui::StrokeKind::Inside,
+    );
+    let inner = rect.shrink2(egui::vec2(20.0, 14.0));
+    let mut content = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(inner)
+            .layout(Layout::top_down(Align::Min)),
+    );
+    add(&mut content)
 }

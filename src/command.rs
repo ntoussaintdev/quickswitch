@@ -24,6 +24,10 @@ pub enum AppCommand {
     ToggleBrowserTabs,
     /// Tray menu "Exit".
     Exit,
+    /// Tray menu "Install update …".
+    InstallUpdate,
+    /// The update thread's news.
+    Update(crate::update::Event),
     /// Shell worker finished listing Explorer tabs.
     Tabs { generation: u64, tabs: Vec<TabInfo> },
     /// Shell worker finished switching to a tab.

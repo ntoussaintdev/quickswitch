@@ -100,7 +100,7 @@ Tray icon
                  Search browser tabs (checkbox), Web search in results
                  (checkbox), Exit QuickSwitch.
 
-Settings... has three tabs (Ctrl + Tab switches).
+Settings... has four tabs (Ctrl + Tab switches).
 
 General sets how many results to show (default 15), whether to search
 browser and Windows Terminal tabs, the web search row and Start with
@@ -109,11 +109,23 @@ Windows. It can also forget your recent picks or remembered folders.
 Shortcut lets you pick up to three modifier keys (Ctrl, Alt,
 Shift, Win) and a key from dropdowns. Save switches to it right away. If
 Windows or another app already uses that combination, your old shortcut
-keeps working and QuickSwitch tells you to pick another.
+keeps working and QuickSwitch tells you to pick another. Until you use
+it, an efficiency tip suggests Ctrl+Shift+Q: all three keys sit under your
+left hand, so one hand opens search. Ctrl+Win+K stays the default. Note that
+a shortcut is taken from every other app: Firefox uses Ctrl+Shift+Q to quit,
+so after switching that press opens QuickSwitch instead.
 
 The Web search tab picks where web searches go: Google (default), Bing,
 DuckDuckGo, Brave Search, Ecosia, Startpage, Kagi, Yahoo, Perplexity,
 ChatGPT, Claude, or your own address with {} where the text goes.
+
+Updates shows the version you have and whether a newer one is out, with
+Check now and Install now. QuickSwitch checks a minute after it starts and
+every 6 hours. A new version downloads in the background and is checked
+(size, checksum and signature) before anything runs. It installs by itself
+once QuickSwitch has been closed for 10 minutes, keeps your settings, and
+starts QuickSwitch again; What's new then shows once. You can turn off
+either part here. The portable version only tells you a new version is out.
 
 "Search browser tabs" is on unless you turn it off. To read tab titles,
 QuickSwitch uses Windows accessibility support, which makes the browser use a
@@ -137,6 +149,8 @@ Restart QuickSwitch after editing it (tray menu > Exit, then start it again).
   max_results = 15                    rows in the popup (1-50)
   browser_tabs = true                 list browser tabs
   terminal_tabs = true                list Windows Terminal tabs
+  update_check = true                 look for updates
+  update_auto_install = true          install updates when not in use
 
 A shortcut is modifiers (Ctrl, Alt, Shift, Win) joined with +, then one key
 (K, Space, F1, ...). If another app already uses the shortcut, QuickSwitch

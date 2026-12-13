@@ -6,7 +6,8 @@ use eframe::egui::{self, Align, ComboBox, Key, Layout, Modifiers, RichText};
 
 use super::palette::Status;
 use super::styles::*;
-use crate::os::hotkey::{KEYS, Mod, Shortcut};
+use crate::config::SUGGESTED_HOTKEY;
+use crate::os::hotkey::{KEYS, Mod, Shortcut, same_shortcut};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShortcutAction {
@@ -92,6 +93,28 @@ impl ShortcutEditor {
                 .response
                 .accessible_name("Key");
         });
+        // The efficiency tip, until the one-hand shortcut is in use or picked.
+        let picked_suggested = text.as_ref().is_ok_and(|t| same_shortcut(t, SUGGESTED_HOTKEY));
+        if !same_shortcut(&self.current, SUGGESTED_HOTKEY) && !picked_suggested {
+            ui.add_space(12.0);
+            egui::Frame::new()
+                .fill(ACCENT.gamma_multiply(0.12))
+                .corner_radius(6.0)
+                .inner_margin(egui::Margin::symmetric(10, 6))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(super::tip::pill("EFFICIENCY TIP"));
+                        ui.label(format!("{SUGGESTED_HOTKEY} opens QuickSwitch with one hand."));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if ui.button(format!("Use {SUGGESTED_HOTKEY}")).clicked()
+                                && let Some(s) = Shortcut::from_text(SUGGESTED_HOTKEY)
+                            {
+                                self.choice = s;
+                            }
+                        });
+                    });
+                });
+        }
         if self.choice != before {
             self.status = None;
         }

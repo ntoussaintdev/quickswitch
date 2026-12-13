@@ -39,10 +39,11 @@ Neither needs administrator rights. The binaries are not code-signed, so SmartSc
 | **Ctrl + V** | Paste into the search box. Surrounding spaces and the quotes Explorer's *Copy as path* adds are removed, so a pasted path opens as a folder or file. |
 | **Esc**, click elsewhere | Hide the popup. QuickSwitch keeps running. |
 | Tray icon left-click | Open search. |
-| Tray icon right-click | *Open search*, *Settings…*, *Start with Windows*, *Search browser tabs* and *Web search in results* (checkboxes; the last two on by default), *Exit QuickSwitch*. |
+| Tray icon right-click | *Open search*, *Settings…*, *Start with Windows*, *Search browser tabs* and *Web search in results* (checkboxes; the last two on by default), *Install update …* (only while a downloaded update waits), *Exit QuickSwitch*. |
 | *Settings…* → *General* | How many results to show (1–50, default 15), whether to search browser and Windows Terminal tabs, the web row, *Start with Windows*, and buttons to forget recent picks or remembered folders. The same settings as in `config.toml`, without editing it. |
-| *Settings…* → *Shortcut* | Pick up to three modifiers (Ctrl, Alt, Shift, Win) and a key from dropdowns; **Save** switches at once, no restart. If Windows or another app owns the combination, the old shortcut keeps working and the view says so. |
+| *Settings…* → *Shortcut* | Pick up to three modifiers (Ctrl, Alt, Shift, Win) and a key from dropdowns; **Save** switches at once, no restart. If Windows or another app owns the combination, the old shortcut keeps working and the view says so. Until you use it, an efficiency tip suggests **Ctrl+Shift+Q**: all three keys sit under the left hand, so one hand opens search. Ctrl+Win+K stays the default. A global shortcut takes its keys from every other app: Firefox uses Ctrl+Shift+Q to quit, so after switching that press opens QuickSwitch instead. |
 | *Settings…* → *Web search* | The engine for web searches: Google (default), Bing, DuckDuckGo, Brave Search, Ecosia, Startpage, Kagi, Yahoo, Perplexity, ChatGPT, Claude, or a custom address with `{}` where the text goes. **Ctrl + Tab** switches tabs. |
+| *Settings…* → *Updates* | The version running, the update state, **Check now** and **Install now**, and two checkboxes (both on by default): check for updates, and install them when QuickSwitch isn't in use. See [Updates](#updates). |
 
 ### 2.1 What is matched
 
@@ -110,6 +111,10 @@ terminal_tabs = true                # list Windows Terminal tabs
 web_search = true                   # web row in results (also the tray checkbox)
 search_engine = "google"            # google, bing, duckduckgo, brave, ecosia, startpage, kagi, yahoo, perplexity, chatgpt, claude, custom
 custom_search_url = ""              # for "custom": https://... with {} where the text goes
+update_check = true                 # look for updates a minute after start and every 6 hours
+update_auto_install = true          # install a downloaded update after 10 minutes with QuickSwitch closed
+shortcut_tip_seen = false           # managed by QuickSwitch: the Ctrl+Shift+Q tip was shown
+last_run_version = "0.5.0"          # managed by QuickSwitch: for What's new after an update
 ```
 
 Everything except `fallback_hotkey` can be changed in the tray menu's *Settings…*, which also saves it here. Shortcut syntax: modifiers `Ctrl`, `Alt`, `Shift`, `Win` joined with `+`, then one key (`K`, `Space`, `F1`, ...). If a shortcut is already taken by another app, QuickSwitch says so once and keeps running; open it from the tray, pick another, or set `fallback_hotkey`. Restart QuickSwitch after editing the file.
@@ -157,7 +162,16 @@ git tag v0.3.0
 git push origin v0.3.0
 ```
 
-The `Release` workflow runs `scripts/package.ps1` on Windows and attaches the installer and portable ZIP (versioned, plus unversioned copies for the stable download links above) to a GitHub Release. The release notes are that version's `CHANGELOG.md` section (`scripts/changelog-section.ps1`); the workflow fails if the section is missing.
+The `Release` workflow runs `scripts/package.ps1` on Windows and attaches the installer and portable ZIP (versioned, plus unversioned copies for the stable download links above) to a GitHub Release. The release notes are that version's `CHANGELOG.md` section (`scripts/changelog-section.ps1`); the workflow fails if the section is missing. It also signs the installer and attaches `latest.json`, the update feed (below), then publishes the release, which it creates as a draft until every file is there.
+
+<a id="updates"></a>
+### Updates
+
+Installed copies update themselves from this repository's releases. Each release has a `latest.json` naming its installer with the installer's size, SHA-256 and Ed25519 signature (`scripts/sign-update.mjs`). QuickSwitch downloads a newer installer, checks all three against the public key built into it, and runs it silently over itself (`/VERYSILENT /relaunch=1`); the installer starts it again. Portable copies and local builds only say a new version is out.
+
+The repository and the public key are build settings, not code: the build reads `QUICKSWITCH_UPDATE_REPO` (`owner/name`) and `QUICKSWITCH_UPDATE_PUBLIC_KEY` (base64), which the workflow fills from `github.repository` and the repository variable `UPDATE_PUBLIC_KEY`. The workflow signs with the repository secret `UPDATE_SIGNING_KEY`. A build without them has updates off.
+
+**In a fork**, secrets and variables aren't copied, so a fork's releases build with updates off and never take this repository's versions. To give a fork its own updates: run `node scripts/sign-update.mjs --new-key`, keep the key file safe, add its contents as the secret `UPDATE_SIGNING_KEY` and the printed public key as the variable `UPDATE_PUBLIC_KEY`, and turn on Actions for the fork.
 
 ## 6. Code map
 
@@ -166,7 +180,10 @@ The `Release` workflow runs `scripts/package.ps1` on Windows and attaches the in
 | `src/main.rs` | Entry: single-instance check, hidden eframe viewport, CLI flags. |
 | `src/app.rs` | `eframe::App`: commands and lifecycle in `logic`, the palette in `ui`. |
 | `src/command.rs` | Command queue from tray/hotkey/worker/second launch into the app. |
-| `src/ui/` | Palette widget, shortcut settings view and styles. |
+| `src/ui/` | Palette widget, settings views, the efficiency tip, What's new and styles. |
+| `src/update.rs` | Update checks, download, signature checks and starting the installer. |
+| `src/changelog.rs` | What's new from the built-in `CHANGELOG.md`; version order. |
+| `scripts/sign-update.mjs` | Signs a release's installer and writes `latest.json`; makes the key pair. |
 | `src/os/` | Tray, global hotkey, Win32 windows (enumerate, activate, place), single instance, log. |
 | `src/search/` | Result model and snapshot merge, ranking and highlighting (nucleo), browser table and tab-name cleanup (`browsers.rs`), tab worker (COM STA thread, `worker.rs`) reading Explorer tabs (ShellWindows + UI Automation) and browser tabs (UI Automation). |
 | `src/actions/` | Path resolution, folder suggestions and opening folders. |

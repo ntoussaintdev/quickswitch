@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log: tweaks (1)</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #12161c; --fg: #e3e8ef; --muted: #9aa5b4; --line: #2a323d; --soft: #1a2029; --accent: #7aa2ff;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ffffff; --fg: #1c2430; --muted: #5b6675; --line: #dfe4ea; --soft: #f4f6f9; --accent: #1d4ed8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+.doc-top { max-width: 1400px; margin: 0 auto; padding: 14px 20px 0; display: flex; justify-content: flex-end; }
+#docTheme { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--muted); cursor: pointer; }
+.doc-layout { --toc-w: 220px; --toc-gap: 44px; max-width: 1400px; margin: 0 auto; padding: 14px 20px 120px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: var(--toc-gap); }
+nav.doc-toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; font-size: 14px; }
+nav.doc-toc p { font-weight: 600; margin: 0 0 10px; }
+nav.doc-toc a { display: block; padding: 5px 10px; color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); }
+nav.doc-toc a.is-current { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+@media (max-width: 900px) { .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; } nav.doc-toc { position: static; max-height: none; } }
+main { min-width: 0; } main > * { max-width: 780px; }
+h1 { font-size: 28px; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 22px; margin: 44px 0 10px; scroll-margin-top: 16px; }
+h3 { font-size: 17px; margin: 24px 0 6px; }
+.status { color: var(--muted); font-size: 14px; }
+ul, ol { padding-left: 22px; } li { margin: 4px 0; }
+a { color: var(--accent); }
+code { font: 14px/1.4 Consolas, "Cascadia Mono", ui-monospace, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="doc-top"><button type="button" id="docTheme">Light mode</button></div>
+<div class="doc-layout">
+<nav class="doc-toc" aria-label="Contents">
+  <p>Contents</p>
+  <a href="#summary">1. Summary</a>
+  <a href="#t1">2. T1 Efficiency tip</a>
+  <a href="#t2">3. T2 Updates from GitHub releases</a>
+  <a href="#differs">4. Where it differs from the plan</a>
+  <a href="#live">5. Needs live testing first</a>
+</nav>
+<main>
+<h1>Log: tweaks (1)</h1>
+<p class="status">For <a href="../implemented/2026-12-12-n1-tweaks.html">Tweaks (1)</a> &middot; built 12 December 2026 in QuickSwitch 0.5.0</p>
+
+<h2 id="summary">1. Summary</h2>
+<ul>
+  <li><strong>T1</strong> the efficiency tip (design B, the keyboard map) and the Shortcut tab's note, built.</li>
+  <li><strong>T2</strong> updates from GitHub releases, signed in GitHub Actions, built. The key pair is made: the private key is in <code>~/Secrets/quickswitch-updates/signing-key.pem</code> and the repository secret <code>UPDATE_SIGNING_KEY</code>, the public key in the repository variable <code>UPDATE_PUBLIC_KEY</code>.</li>
+  <li>Released as 0.5.0 through the Release workflow.</li>
+  <li>Checks that passed: <code>cargo fmt --check</code>, <code>cargo clippy --all-targets -D warnings</code>, the whole <code>cargo test</code> suite (the change touches config, the app and shared code), <code>node --test scripts/sign-update.test.mjs</code>, and a local <code>scripts/package.ps1</code> build of the installer.</li>
+  <li>The next tweak is T3.</li>
+</ul>
+
+<h2 id="t1">2. T1 Efficiency tip</h2>
+<h3>2.1 Where to find it</h3>
+<ul>
+  <li><code>src/ui/tip.rs</code>: the tip, with the painted keyboard. <code>src/app.rs</code>: <code>open</code>, <code>next_overlay</code>, <code>tip_seen</code> and the overlay in <code>ui</code>.</li>
+  <li><code>src/config.rs</code>: <code>SUGGESTED_HOTKEY</code>, <code>shortcut_tip_seen</code>, <code>offer_shortcut_tip</code>. <code>src/os/hotkey.rs</code>: <code>same_shortcut</code>.</li>
+  <li><code>src/ui/shortcut.rs</code>: the note on the Shortcut tab.</li>
+  <li>Tests: <code>tests/config.rs</code>, <code>tests/hotkey.rs</code>.</li>
+</ul>
+<h3>2.2 What to test</h3>
+<ol>
+  <li><strong>First open.</strong> With the shortcut still Ctrl+Win+K, open QuickSwitch after updating: What's new first, then Enter, then the tip with the keyboard.</li>
+  <li><strong>Switch.</strong> Press Enter (or Switch): the search box opens with &ldquo;Shortcut changed to Ctrl+Shift+Q&rdquo;, and Ctrl+Shift+Q opens it from then on.</li>
+  <li><strong>Keep.</strong> On another PC or after setting it back: Esc keeps Ctrl+Win+K and the tip doesn't come back.</li>
+  <li><strong>Note.</strong> Settings &rarr; Shortcut with Ctrl+Win+K in use: the note shows; Use Ctrl+Shift+Q fills the dropdowns and the note goes.</li>
+</ol>
+
+<h2 id="t2">3. T2 Updates from GitHub releases</h2>
+<h3>3.1 Where to find it</h3>
+<ul>
+  <li><code>src/update.rs</code>: the feed, the checks, the update thread, the installed-copy check and starting the installer. <code>src/changelog.rs</code>: What's new and version order. <code>src/ui/whats_new.rs</code>, and the Updates tab in <code>src/ui/settings.rs</code>.</li>
+  <li><code>src/os/tray.rs</code>: the Install update item. <code>packaging/QuickSwitch.iss</code>: restart after a silent update, README unticked.</li>
+  <li><code>scripts/sign-update.mjs</code> and its test. <code>.github/workflows/release.yml</code>: build settings, signing, draft then publish.</li>
+  <li>Tests: <code>tests/update.rs</code>, <code>tests/changelog.rs</code>, <code>tests/config.rs</code>, <code>scripts/sign-update.test.mjs</code>.</li>
+</ul>
+<h3>3.2 What to test</h3>
+<ol>
+  <li><strong>Install 0.5.0 by hand</strong> over 0.4.4 from the release page (0.4.4 can't update itself). Settings and remembered folders are kept, the finish page's README box is unticked.</li>
+  <li><strong>Updates tab.</strong> Settings &rarr; Updates &rarr; Check now: &ldquo;Up to date.&rdquo; with the time.</li>
+  <li><strong>The next release</strong> (0.5.1 or later): Check now finds it, downloads it, and Install now restarts QuickSwitch on the new version with What's new. Or leave it closed for 10 minutes.</li>
+</ol>
+
+<h2 id="differs">4. Where it differs from the plan</h2>
+<ul>
+  <li><strong>Tip overlay and Settings.</strong> Opening Settings from the tray goes straight to Settings; a tip that is due shows on the next ordinary open instead. If the tip is on screen when Settings is opened, it counts as seen.</li>
+  <li><strong>What's new and the record.</strong> <code>last_run_version</code> is saved when What's new shows, not when it closes: closing the popup some other way doesn't bring it back.</li>
+  <li><strong>Feed errors.</strong> A release without <code>latest.json</code> reads &ldquo;The latest release has no update feed.&rdquo;; the network details go to the log.</li>
+</ul>
+
+<h2 id="live">5. Needs live testing first</h2>
+<ul>
+  <li>The whole update path (download from GitHub through its redirect, the silent install, the restart) can only be seen with a second release after 0.5.0.</li>
+  <li>The tip's keyboard drawing and the Updates tab layout at the popup's real size.</li>
+  <li>Back up the signing key: copy <code>~/Secrets/quickswitch-updates/signing-key.pem</code> into the password manager. Without it, a new key means every installed copy is updated by hand once.</li>
+</ul>
+</main>
+</div>
+<script>
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById('docTheme');
+  btn.addEventListener('click', () => {
+    const toLight = root.dataset.theme !== 'light';
+    if (toLight) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    btn.textContent = toLight ? 'Dark mode' : 'Light mode';
+  });
+})();
+(function () {
+  const links = Array.from(document.querySelectorAll('nav.doc-toc a'));
+  if (!links.length || !('IntersectionObserver' in window)) return;
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const a = byId.get(e.target.id); if (!a) return;
+      links.forEach((l) => l.classList.toggle('is-current', l === a));
+    });
+  }, { rootMargin: '-15% 0px -75% 0px' });
+  byId.forEach((_, id) => { const el = document.getElementById(id); if (el) io.observe(el); });
+})();
+</script>
+</body>
+</html>

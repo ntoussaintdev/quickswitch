@@ -7,6 +7,16 @@ Each release needs a section headed "## [X.Y.Z] - YYYY-MM-DD" before its tag is 
 The Release workflow publishes that section as the GitHub release notes and fails without it.
 -->
 
+## [0.5.0] - 2026-12-12
+
+### Added
+- **Updates**: QuickSwitch now updates itself from its GitHub releases. It checks a minute after it starts and every 6 hours, downloads a new version in the background, and checks its size, checksum and signature before installing it. The update installs by itself once QuickSwitch has been closed for 10 minutes, and keeps your settings and remembered folders. Settings has a new Updates tab with Check now and Install now, and the tray menu shows "Install update" when one is ready. Copies of 0.4.4 and earlier don't update themselves: install this version by hand once. Portable copies show that a new version is out, with a link to its release page.
+- **What's new** shows once, the first time you open QuickSwitch after an update.
+- **Efficiency tip**: the first time you open this version, QuickSwitch offers to switch the shortcut to Ctrl+Shift+Q, which one hand can press. Ctrl+Win+K stays the default. The Shortcut tab in Settings makes the same suggestion.
+
+### Changed
+- The installer no longer ticks "View the README file" on its last page.
+
 ## [0.4.4] - 2026-11-29
 
 ### Fixed
